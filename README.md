@@ -50,3 +50,21 @@ Không commit các dữ liệu sau lên GitHub:
 Repository GitHub:
 
 `buiduycam94hd-netizen/medical-review-app`
+
+## PDF Intake v0.2
+
+Kiểm tra một PDF:
+
+```powershell
+python pdf_intake_cli.py "E:\duong-dan\tai-lieu.pdf"
+```
+
+Kiểm tra và tạo thumbnail:
+
+```powershell
+python pdf_intake_cli.py "E:\duong-dan\tai-lieu.pdf" --thumbnails
+```
+
+Kết quả JSON và thumbnail được lưu trong `workspace/`, không được commit lên
+GitHub. Phiên bản này chưa thực hiện OCR; PDF scan được nhận diện để xử lý ở
+giai đoạn sau.

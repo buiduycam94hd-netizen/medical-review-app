@@ -1,0 +1,12 @@
+Medical Review App v0.2 - PDF Intake
+
+Basic inspection:
+    python pdf_intake_cli.py "E:\path\source.pdf"
+
+Inspection with thumbnails:
+    python pdf_intake_cli.py "E:\path\source.pdf" --thumbnails
+
+Notes:
+- Source PDFs are ignored by Git and must not be committed.
+- Generated workspaces are stored under workspace/ and are ignored by Git.
+- The page classifier is heuristic and does not perform OCR.
