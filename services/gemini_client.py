@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+import copy
 import re
-from typing import Protocol, TypeVar
+from typing import Any, Protocol, TypeVar
 
 from pydantic import BaseModel
 
@@ -26,6 +27,65 @@ from services.json_repair_service import validate_json_as_model
 ModelT = TypeVar("ModelT", bound=BaseModel)
 
 
+_UNSUPPORTED_JSON_SCHEMA_KEYS = {
+    "$schema",
+    "default",
+    "discriminator",
+    "examples",
+    "exclusiveMaximum",
+    "exclusiveMinimum",
+    "maxLength",
+    "maxProperties",
+    "minLength",
+    "minProperties",
+    "multipleOf",
+    "pattern",
+    "uniqueItems",
+    "unevaluatedProperties",
+}
+
+
+def _normalize_gemini_json_schema(value: Any) -> Any:
+    """Convert Pydantic JSON Schema to Gemini's supported JSON Schema subset."""
+    if isinstance(value, list):
+        return [_normalize_gemini_json_schema(item) for item in value]
+
+    if not isinstance(value, dict):
+        return value
+
+    normalized: dict[str, Any] = {}
+
+    for key, item in value.items():
+        if key in _UNSUPPORTED_JSON_SCHEMA_KEYS:
+            continue
+
+        if key == "const":
+            normalized["enum"] = [item]
+            continue
+
+        if key in {"properties", "$defs"} and isinstance(item, dict):
+            normalized[key] = {
+                name: _normalize_gemini_json_schema(schema)
+                for name, schema in item.items()
+            }
+            continue
+
+        normalized[key] = _normalize_gemini_json_schema(item)
+
+    return normalized
+
+
+def _response_json_schema(model_type: type[BaseModel]) -> dict[str, Any]:
+    """Build a detached, Gemini-compatible JSON Schema."""
+    schema = copy.deepcopy(model_type.model_json_schema())
+    normalized = _normalize_gemini_json_schema(schema)
+
+    if not isinstance(normalized, dict):
+        raise TypeError("The generated response JSON Schema is not an object.")
+
+    return normalized
+
+
 class StructuredAIClient(Protocol):
     """Minimal interface required by the synthesis service."""
 
@@ -43,7 +103,7 @@ class StructuredAIClient(Protocol):
 
 
 class GeminiStructuredClient:
-    """Google Gen AI SDK client using Pydantic response schemas."""
+    """Google Gen AI SDK client using standard JSON Schema output."""
 
     def __init__(self, api_key: str, model: str) -> None:
         if not api_key:
@@ -69,13 +129,14 @@ class GeminiStructuredClient:
     ) -> ModelT:
         from google.genai import types
 
+        schema = _response_json_schema(model_type)
+
         response = self._client.models.generate_content(
             model=self._model,
             contents=prompt,
             config=types.GenerateContentConfig(
                 response_mime_type="application/json",
-                response_schema=model_type,
-                temperature=temperature,
+                response_json_schema=schema,
             ),
         )
 
