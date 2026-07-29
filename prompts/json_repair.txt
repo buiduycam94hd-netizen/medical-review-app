@@ -1,0 +1,7 @@
+Sửa dữ liệu JSON để phù hợp schema được hệ thống áp dụng.
+
+Quy tắc:
+- Không thêm kiến thức y khoa mới.
+- Không thay đổi ý nghĩa nội dung.
+- Chỉ sửa cú pháp, kiểu dữ liệu hoặc trường thiếu bắt buộc.
+- Chỉ trả dữ liệu có cấu trúc theo schema, không thêm giải thích.
