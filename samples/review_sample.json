@@ -1,0 +1,85 @@
+{
+  "title": "BÀI REVIEW Y KHOA MẪU",
+  "subtitle": "Kiểm thử DOCX Engine phiên bản 0.1",
+  "short_title": "Review y khoa mẫu",
+  "author": "Medical Review App",
+  "document_date": "2026",
+  "sections": [
+    {
+      "title": "1. ĐẠI CƯƠNG",
+      "level": 1,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Đây là tài liệu mẫu dùng để kiểm tra khả năng tạo file Word từ ReviewSpec JSON. Nội dung lâm sàng thực tế sẽ được thay thế bằng dữ liệu đã được bác sĩ xác minh."
+        },
+        {
+          "type": "info_box",
+          "title": "Lưu ý",
+          "text": "Phiên bản 0.1 chỉ kiểm tra DOCX Engine; chưa kết nối Gemini và chưa đọc PDF."
+        }
+      ]
+    },
+    {
+      "title": "2. THUẬT TOÁN TIẾP CẬN",
+      "level": 1,
+      "blocks": [
+        {
+          "type": "numbered_step",
+          "label": "Bước 1",
+          "text": "Xác định câu hỏi lâm sàng và phạm vi tài liệu."
+        },
+        {
+          "type": "numbered_step",
+          "label": "Bước 2",
+          "text": "Chuẩn hóa nội dung thành ReviewSpec JSON."
+        },
+        {
+          "type": "numbered_step",
+          "label": "Bước 3",
+          "text": "Kiểm tra dữ liệu và tạo DOCX bằng renderer cố định."
+        },
+        {
+          "type": "bullet",
+          "bold_text": "Nguyên tắc: ",
+          "text": "AI tạo dữ liệu có cấu trúc, không tạo mã Python để ứng dụng thực thi."
+        }
+      ]
+    },
+    {
+      "title": "3. BẢNG KIỂM THỬ",
+      "level": 1,
+      "blocks": [
+        {
+          "type": "table",
+          "caption": "Bảng 1. Thành phần của DOCX Engine phiên bản 0.1",
+          "headers": [
+            "Thành phần",
+            "Mục tiêu",
+            "Trạng thái"
+          ],
+          "rows": [
+            [
+              "ReviewSpec",
+              "Kiểm tra dữ liệu đầu vào",
+              "Đã triển khai"
+            ],
+            [
+              "Word styles",
+              "Chuẩn hóa lề, font, heading và bảng",
+              "Đã triển khai"
+            ],
+            [
+              "DOCX renderer",
+              "Tạo và xác minh file Word",
+              "Đã triển khai"
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "references": [
+    "Tài liệu mẫu nội bộ của dự án Medical Review App."
+  ]
+}
