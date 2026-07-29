@@ -68,3 +68,34 @@ python pdf_intake_cli.py "E:\duong-dan\tai-lieu.pdf" --thumbnails
 Kết quả JSON và thumbnail được lưu trong `workspace/`, không được commit lên
 GitHub. Phiên bản này chưa thực hiện OCR; PDF scan được nhận diện để xử lý ở
 giai đoạn sau.
+
+## Structured AI Synthesis v0.3
+
+Luồng xử lý:
+
+```text
+PDF inspection report
+→ chia nội dung thành chunk có số trang
+→ tóm tắt từng chunk bằng structured output
+→ tổng hợp thành ReviewSpec JSON
+→ DOCX Engine tạo file Word
+```
+
+Kiểm thử ngoại tuyến, không dùng API:
+
+```powershell
+python structured_synthesis_cli.py `
+    --report "E:\duong-dan\inspection_report.json" `
+    --topic "Chủ đề review" `
+    --mock `
+    --output-docx "E:\Medical Review App\outputs\mock_review.docx"
+```
+
+Chạy thật với Gemini:
+
+1. Tạo `.env` trên máy cá nhân.
+2. Điền `GEMINI_API_KEY`.
+3. Chạy lại với `--live`.
+
+Ứng dụng dùng structured output và Pydantic; không thực thi mã Python do mô
+hình tạo ra. API key, PDF nguồn, workspace và DOCX đầu ra không được commit.
