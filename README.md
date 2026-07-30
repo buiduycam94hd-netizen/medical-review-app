@@ -99,3 +99,45 @@ Chạy thật với Gemini:
 
 Ứng dụng dùng structured output và Pydantic; không thực thi mã Python do mô
 hình tạo ra. API key, PDF nguồn, workspace và DOCX đầu ra không được commit.
+
+## Figure Workflow v0.4
+
+Luồng xử lý hình:
+
+```text
+PDF nguồn
+→ render preview từng trang
+→ phát hiện ảnh raster đủ lớn
+→ crop trực quan theo bbox trên trang
+→ người dùng chọn / loại / sửa caption
+→ FigureBlock JSON
+→ DOCX Engine chèn hình có caption, nguồn và alt text
+```
+
+Quét PDF:
+
+```powershell
+python figure_workflow_cli.py scan `
+    --pdf "E:\duong-dan\guideline.pdf"
+```
+
+Liệt kê candidate:
+
+```powershell
+python figure_workflow_cli.py list `
+    --manifest "E:\Medical Review App\workspace\...\figure_manifest.json"
+```
+
+Crop thủ công bằng tọa độ tương đối 0–1:
+
+```powershell
+python figure_workflow_cli.py crop `
+    --manifest "E:\Medical Review App\workspace\...\figure_manifest.json" `
+    --page 3 `
+    --bbox-rel "0.08,0.18,0.92,0.78" `
+    --caption "Hình 2. Thuật toán xử trí"
+```
+
+Sau khi chọn hình, dùng `build-docx` để tạo file QA trước khi đưa vào review
+chính thức. Phiên bản này không tự gửi hình cho Gemini và không OCR nội dung
+trong hình.

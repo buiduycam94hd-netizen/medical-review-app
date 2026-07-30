@@ -1,0 +1,37 @@
+Medical Review App v0.4 - Figure Workflow
+
+1. Scan a real PDF:
+   python figure_workflow_cli.py scan ^
+       --pdf "E:\path\guideline.pdf"
+
+2. List candidates:
+   python figure_workflow_cli.py list ^
+       --manifest "E:\Medical Review App\workspace\...\figure_manifest.json"
+
+3. Add a manual crop using relative page coordinates:
+   python figure_workflow_cli.py crop ^
+       --manifest "E:\Medical Review App\workspace\...\figure_manifest.json" ^
+       --page 3 ^
+       --bbox-rel "0.08,0.18,0.92,0.78" ^
+       --caption "Hình 2. Thuật toán xử trí"
+
+4. Select a candidate:
+   python figure_workflow_cli.py select ^
+       --manifest "E:\Medical Review App\workspace\...\figure_manifest.json" ^
+       --figure-id "fig-p0003-manual-001" ^
+       --caption "Hình 2. Thuật toán xử trí" ^
+       --alt-text "Sơ đồ thuật toán xử trí từ guideline nguồn"
+
+5. Build a QA DOCX:
+   python figure_workflow_cli.py build-docx ^
+       --manifest "E:\Medical Review App\workspace\...\figure_manifest.json" ^
+       --output-docx ".\outputs\figure_workflow_qa.docx"
+
+Notes:
+- Page previews, figure crops, and manifests stay under workspace/.
+- Automatic discovery targets displayed raster images.
+- Use manual crop for vector flowcharts, combined text-and-arrow diagrams,
+  tables rendered as vectors, or a page region that must remain visually intact.
+- Review every caption and source note before publication.
+- Never use a figure containing identifiable patient information without
+  authorization and de-identification.
