@@ -1,4 +1,4 @@
-"""FastAPI backend and static PWA host for Medical Review App v0.8."""
+"""FastAPI backend and static PWA host for Medical Review App v0.9."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from api.app_context import CLEANUP_SERVICE, DATABASE
 from api.routes.projects import router as projects_router
 from api.routes.session import router as session_router
+from api.routes.studio import router as studio_router
 from core.ai_settings import AISettings
 
 
@@ -29,10 +30,11 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="Medical Review App API",
-    version="0.8.0",
+    version="0.9.0",
     description=(
-        "Local-first persistent project API for multi-source intake, "
-        "structured synthesis, quality checks, and DOCX rendering."
+        "Local-first Human Review Studio with persistent projects, "
+        "multi-source provenance, figure cropping, review versions, "
+        "quality checks, and verified DOCX rendering."
     ),
     lifespan=lifespan,
 )
@@ -46,6 +48,10 @@ async def add_security_headers(request: Request, call_next):
     response.headers["Permissions-Policy"] = (
         "camera=(), microphone=(), geolocation=()"
     )
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'self'; img-src 'self' data: blob:; "
+        "style-src 'self'; script-src 'self'; connect-src 'self'"
+    )
 
     if request.url.path.startswith("/api/"):
         response.headers["Cache-Control"] = "no-store"
@@ -58,18 +64,21 @@ def health() -> dict[str, object]:
     settings = AISettings.from_environment()
     return {
         "status": "ok",
-        "version": "0.8.0",
+        "version": "0.9.0",
         "default_model": settings.model,
         "mock_default": settings.mock_ai,
         "max_sources": 5,
         "max_source_mb": 50,
         "max_project_mb": 100,
         "persistent_projects": True,
+        "human_review_studio": True,
+        "figure_crop_dpi": "216-300",
     }
 
 
 app.include_router(session_router)
 app.include_router(projects_router)
+app.include_router(studio_router)
 
 app.mount(
     "/",

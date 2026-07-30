@@ -85,3 +85,33 @@ footer a { color: var(--primary-dark); }
   .source-card { grid-template-columns: 1fr; }
   .source-actions { justify-content: flex-start; }
 }
+
+
+/* Human Review Studio v0.9 */
+textarea {
+  width: 100%;
+  min-height: 240px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  resize: vertical;
+  font: 0.9rem/1.45 ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+.studio-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 18px 0; }
+.studio-tab { background: #e2e8f0; color: var(--text); }
+.studio-tab.active { color: #fff; background: var(--primary); }
+.studio-pane { display: grid; gap: 16px; }
+.studio-list { display: grid; gap: 10px; margin-top: 12px; }
+.studio-card { padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: #f8fafc; }
+.studio-card img { width: min(100%, 360px); max-height: 280px; object-fit: contain; display: block; margin-bottom: 10px; }
+.crop-stage { position: relative; width: min(100%, 780px); touch-action: none; user-select: none; border: 1px solid var(--border); background: #0f172a; overflow: hidden; }
+.crop-stage img { width: 100%; height: auto; display: block; pointer-events: none; }
+.crop-box { position: absolute; border: 3px solid #f59e0b; background: rgb(245 158 11 / .16); left: 10%; top: 10%; width: 80%; height: 80%; pointer-events: none; }
+.provenance-links { margin: 8px 0; padding-left: 18px; }
+.preflight-table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+.preflight-table th, .preflight-table td { padding: 8px; border: 1px solid var(--border); text-align: left; vertical-align: top; }
+.download-link { display: inline-block; margin-top: 12px; padding: 12px 14px; border-radius: 10px; color: #fff; background: var(--primary); text-decoration: none; font-weight: 750; }
+@media (max-width: 680px) {
+  .crop-stage { width: 100%; }
+  textarea { min-height: 320px; }
+}

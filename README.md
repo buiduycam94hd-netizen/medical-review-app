@@ -226,3 +226,21 @@ Mở `http://127.0.0.1:8000`. Gemini API key nhập từ PWA chỉ được gi�
 backend và được lấy ra khỏi session store khi job bắt đầu. SQLite không lưu API
 key. Dữ liệu project nằm trong `workspace/projects/`; metadata nằm trong
 `data/medical_review.db`.
+
+## Human Review Studio v0.9
+
+Khởi động:
+
+```powershell
+python run_pwa.py
+```
+
+Mở `http://127.0.0.1:8000`, chọn một project v0.8 đã hoàn tất và mở
+**Human Review Studio**. Mỗi lần lưu, viết lại section, chuẩn hóa references hoặc
+chèn hình sẽ tạo một ReviewSpec version mới. Figure Studio lưu `clip_norm`, hash
+nguồn, số trang và PNG 216–300 dpi để có thể tái tạo hình.
+
+Trước khi xuất Word, Preflight kiểm tra placeholder, hình bắt buộc, nguồn hình,
+claim nguy cơ cao chưa xác nhận, section chưa duyệt, ngôn ngữ tương đương/không
+khác biệt, khoảng liều đảo và khả năng mở lại DOCX. Điểm tương đồng nguồn không
+chứng minh tính đúng đắn lâm sàng; bản cuối vẫn phải được chuyên gia duyệt.

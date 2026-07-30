@@ -1,4 +1,4 @@
-"""SQLite initialization and migration helpers for v0.8."""
+"""SQLite initialization and migrations through Medical Review App v0.9."""
 
 from __future__ import annotations
 
@@ -8,11 +8,11 @@ from pathlib import Path
 from typing import Iterator
 
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 
 class Database:
-    """Small SQLite wrapper with one connection per operation."""
+    """Small SQLite wrapper with additive, local-first migrations."""
 
     def __init__(self, path: str | Path) -> None:
         self.path = Path(path).expanduser().resolve()
@@ -147,6 +147,68 @@ class Database:
 
                 CREATE INDEX IF NOT EXISTS idx_cache_category
                     ON cache_entries(category, last_accessed_at_utc);
+
+                CREATE TABLE IF NOT EXISTS review_versions (
+                    project_id TEXT NOT NULL,
+                    version_number INTEGER NOT NULL,
+                    json_path TEXT NOT NULL,
+                    change_summary TEXT NOT NULL,
+                    created_at_utc TEXT NOT NULL,
+                    PRIMARY KEY(project_id, version_number),
+                    FOREIGN KEY(project_id) REFERENCES projects(project_id)
+                        ON DELETE CASCADE
+                );
+
+                CREATE TABLE IF NOT EXISTS studio_figures (
+                    figure_id TEXT PRIMARY KEY,
+                    project_id TEXT NOT NULL,
+                    source_id TEXT NOT NULL,
+                    source_sha256 TEXT NOT NULL,
+                    page_number INTEGER NOT NULL,
+                    clip_norm_json TEXT NOT NULL,
+                    render_dpi INTEGER NOT NULL,
+                    image_path TEXT NOT NULL,
+                    caption TEXT NOT NULL,
+                    source_note TEXT NOT NULL,
+                    alt_text TEXT,
+                    interpretation_json TEXT NOT NULL DEFAULT '[]',
+                    status TEXT NOT NULL,
+                    created_at_utc TEXT NOT NULL,
+                    updated_at_utc TEXT NOT NULL,
+                    FOREIGN KEY(project_id) REFERENCES projects(project_id)
+                        ON DELETE CASCADE,
+                    FOREIGN KEY(source_id) REFERENCES sources(source_id)
+                        ON DELETE CASCADE
+                );
+
+                CREATE INDEX IF NOT EXISTS idx_studio_figures_project
+                    ON studio_figures(project_id, created_at_utc);
+
+                CREATE TABLE IF NOT EXISTS claim_provenance (
+                    project_id TEXT NOT NULL,
+                    claim_id TEXT NOT NULL,
+                    section_title TEXT NOT NULL,
+                    claim_text TEXT NOT NULL,
+                    source_links_json TEXT NOT NULL DEFAULT '[]',
+                    status TEXT NOT NULL,
+                    reviewer_note TEXT,
+                    reviewed_at_utc TEXT,
+                    PRIMARY KEY(project_id, claim_id),
+                    FOREIGN KEY(project_id) REFERENCES projects(project_id)
+                        ON DELETE CASCADE
+                );
+
+                CREATE TABLE IF NOT EXISTS section_approvals (
+                    project_id TEXT NOT NULL,
+                    section_index INTEGER NOT NULL,
+                    section_title TEXT NOT NULL,
+                    status TEXT NOT NULL,
+                    reviewer_note TEXT,
+                    reviewed_at_utc TEXT,
+                    PRIMARY KEY(project_id, section_index),
+                    FOREIGN KEY(project_id) REFERENCES projects(project_id)
+                        ON DELETE CASCADE
+                );
                 """
             )
             connection.execute(
