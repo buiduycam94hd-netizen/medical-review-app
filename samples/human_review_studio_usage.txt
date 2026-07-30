@@ -1,0 +1,25 @@
+Medical Review App v0.9 - Human Review Studio
+
+Run:
+    python run_pwa.py
+
+Open:
+    http://127.0.0.1:8000
+
+Required workflow:
+1. Open a completed v0.8 project.
+2. Open Human Review Studio to import ReviewSpec v1.
+3. Edit JSON or rewrite exactly one section; every save creates a new version.
+4. Choose a PDF source and scan pages/figure candidates.
+5. Crop using normalized coordinates on desktop or touch input on Android.
+6. Select the figure, add caption/source/alt text, and insert it into a section.
+7. Review claim-to-source provenance and mark high-risk claims user_verified.
+8. Approve high-risk sections.
+9. Run DOCX preflight.
+10. Export a final DOCX only when preflight passes; otherwise use draft mode.
+
+Safety:
+- Figure selection remains human-controlled.
+- A similarity score does not prove clinical correctness.
+- Live section rewrite must preserve numbers and citation tokens.
+- The final DOCX remains subject to specialist medical review.

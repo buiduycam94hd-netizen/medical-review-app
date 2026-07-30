@@ -14,10 +14,10 @@
 <body>
   <header class="app-header">
     <div>
-      <p class="eyebrow">Persistent projects v0.8</p>
+      <p class="eyebrow">Human Review Studio v0.9</p>
       <h1>Medical Review App</h1>
       <p class="subtitle">
-        Nhiều nguồn → cache → structured synthesis → quality gate → DOCX
+        Nhiều nguồn → biên tập người dùng → hình → provenance → preflight → DOCX
       </p>
     </div>
     <button id="install-button" class="secondary hidden" type="button">
@@ -196,6 +196,165 @@
           <h2>Artifact</h2>
           <div id="downloads" class="downloads"></div>
         </section>
+
+        <section id="studio-panel" class="panel hidden">
+          <div class="panel-title-row">
+            <div>
+              <p class="eyebrow">Human Review Studio v0.9</p>
+              <h2>Biên tập, hình, nguồn và preflight</h2>
+            </div>
+            <button id="open-studio" class="primary" type="button">
+              Mở / tải lại Studio
+            </button>
+          </div>
+
+          <div class="studio-tabs" role="tablist">
+            <button class="studio-tab active" data-studio-target="review-editor" type="button">Review</button>
+            <button class="studio-tab" data-studio-target="figure-editor" type="button">Hình</button>
+            <button class="studio-tab" data-studio-target="evidence-editor" type="button">Nguồn</button>
+            <button class="studio-tab" data-studio-target="preflight-editor" type="button">Preflight</button>
+          </div>
+
+          <div id="review-editor" class="studio-pane">
+            <div class="grid two">
+              <label>
+                Phiên bản ReviewSpec
+                <select id="review-version"></select>
+              </label>
+              <label>
+                Mô tả thay đổi
+                <input id="review-change-summary" value="Manual review edit">
+              </label>
+            </div>
+            <label>
+              ReviewSpec JSON đã xác thực
+              <textarea id="review-json" rows="22" spellcheck="false"></textarea>
+            </label>
+            <div class="button-row">
+              <button id="save-review" class="primary" type="button">Lưu phiên bản mới</button>
+              <button id="activate-review" class="secondary" type="button">Khôi phục phiên bản đã chọn</button>
+              <button id="normalize-references" class="secondary" type="button">Chuẩn hóa tài liệu tham khảo</button>
+            </div>
+
+            <h3>Viết lại riêng một section</h3>
+            <div class="grid two">
+              <label>
+                Section index, bắt đầu từ 0
+                <input id="rewrite-section-index" type="number" min="0" value="0">
+              </label>
+              <label>
+                Chế độ
+                <select id="rewrite-mode">
+                  <option value="mock" selected>Mock</option>
+                  <option value="live">Gemini live BYOK</option>
+                </select>
+              </label>
+            </div>
+            <label>
+              Chỉ dẫn viết lại
+              <input id="rewrite-instruction" value="Rút gọn, giữ nguyên số liệu và citation">
+            </label>
+            <button id="rewrite-section" class="secondary" type="button">Tạo phiên bản viết lại</button>
+          </div>
+
+          <div id="figure-editor" class="studio-pane hidden">
+            <div class="grid two">
+              <label>
+                Nguồn PDF
+                <select id="studio-source"></select>
+              </label>
+              <label>
+                Trang
+                <input id="studio-page-number" type="number" min="1" value="1">
+              </label>
+            </div>
+            <div class="button-row">
+              <button id="load-page-preview" class="secondary" type="button">Mở trang</button>
+              <button id="scan-figures" class="secondary" type="button">Quét candidate</button>
+            </div>
+
+            <div id="crop-stage" class="crop-stage hidden">
+              <img id="page-preview-image" alt="PDF page preview">
+              <div id="crop-box" class="crop-box" aria-label="Vùng crop"></div>
+            </div>
+            <p id="crop-coordinates" class="muted">clip_norm: 0.10, 0.10, 0.90, 0.90</p>
+
+            <div class="grid two">
+              <label>
+                Caption
+                <input id="figure-caption" value="Hình minh họa từ tài liệu nguồn">
+              </label>
+              <label>
+                Source note
+                <input id="figure-source-note" value="Nguồn: tài liệu, trang 1.">
+              </label>
+              <label>
+                Alt text
+                <input id="figure-alt-text" value="Hình minh họa y khoa">
+              </label>
+              <label>
+                Render DPI
+                <input id="figure-dpi" type="number" min="216" max="300" value="240">
+              </label>
+            </div>
+            <button id="create-figure-crop" class="primary" type="button">Tạo crop</button>
+
+            <h3>Candidate và hình đã lưu</h3>
+            <div id="candidate-list" class="studio-list"></div>
+            <div id="figure-list" class="studio-list"></div>
+          </div>
+
+          <div id="evidence-editor" class="studio-pane hidden">
+            <div class="button-row">
+              <button id="load-provenance" class="primary" type="button">Tải claim-source map</button>
+            </div>
+            <div id="provenance-list" class="studio-list"></div>
+
+            <h3>Duyệt section nguy cơ cao</h3>
+            <div class="grid two">
+              <label>
+                Section index
+                <input id="approval-section-index" type="number" min="0" value="0">
+              </label>
+              <label>
+                Tiêu đề section
+                <input id="approval-section-title" value="Section cần duyệt">
+              </label>
+              <label>
+                Trạng thái
+                <select id="approval-status">
+                  <option value="needs_medical_review">Needs medical review</option>
+                  <option value="reviewed">Reviewed</option>
+                  <option value="approved">Approved</option>
+                  <option value="rejected">Rejected</option>
+                </select>
+              </label>
+              <label>
+                Ghi chú
+                <input id="approval-note" value="">
+              </label>
+            </div>
+            <button id="save-approval" class="secondary" type="button">Lưu duyệt section</button>
+          </div>
+
+          <div id="preflight-editor" class="studio-pane hidden">
+            <label class="checkbox-row">
+              <input id="studio-strict" type="checkbox">
+              <span>Chế độ nghiêm ngặt: warning cũng làm preflight không đạt.</span>
+            </label>
+            <label class="checkbox-row">
+              <input id="allow-draft-export" type="checkbox">
+              <span>Cho phép xuất bản nháp khi preflight chưa đạt.</span>
+            </label>
+            <div class="button-row">
+              <button id="run-preflight" class="primary" type="button">Chạy DOCX preflight</button>
+              <button id="export-studio-docx" class="secondary" type="button">Xuất DOCX đã xác minh</button>
+            </div>
+            <div id="preflight-result"></div>
+            <a id="studio-download" class="download-link hidden" href="#" download>Tải DOCX Studio</a>
+          </div>
+        </section>
+
       </div>
     </div>
   </main>
