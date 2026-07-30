@@ -1,0 +1,23 @@
+Medical Review App v0.7 - FastAPI + PWA Beta
+
+Install:
+    python -m pip install -r requirements.txt
+
+Run on this laptop only:
+    python run_pwa.py
+
+Alternative development command:
+    python -m uvicorn api.main:app --host 127.0.0.1 --port 8000 --reload
+
+Open:
+    http://127.0.0.1:8000
+
+API docs:
+    http://127.0.0.1:8000/docs
+
+Security:
+- Keep the default host 127.0.0.1 unless LAN access is explicitly required.
+- Do not expose this beta directly to the public internet.
+- Do not upload identifiable patient information.
+- Job state is in memory and is cleared when the server restarts.
+- The service worker caches only the UI shell, not API responses or documents.
