@@ -1,0 +1,21 @@
+Medical Review App v0.6 - Local Streamlit MVP
+
+Install:
+    python -m pip install -r requirements.txt
+
+Run:
+    python -m streamlit run streamlit_app.py
+
+Workflow:
+1. Upload one PDF.
+2. Run PDF Intake.
+3. Choose mock or Gemini live.
+4. Generate ReviewSpec.
+5. Run Clinical Quality Gate.
+6. Generate and download DOCX.
+
+Safety:
+- Use mock mode during development.
+- Do not send identifiable patient data to Gemini.
+- .env, workspace, outputs, uploaded PDFs, and generated documents must remain ignored by Git.
+- Quality Gate does not prove clinical correctness.
