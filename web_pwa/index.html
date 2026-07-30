@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f766e">
+  <meta name="description" content="Medical Review App local-first workflow">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="stylesheet" href="/styles.css">
+  <title>Medical Review App</title>
+</head>
+<body>
+  <header class="app-header">
+    <div>
+      <p class="eyebrow">PWA beta v0.7</p>
+      <h1>Medical Review App</h1>
+      <p class="subtitle">PDF Intake → Structured Synthesis → Quality Gate → DOCX</p>
+    </div>
+    <button id="install-button" class="secondary hidden" type="button">Cài ứng dụng</button>
+  </header>
+
+  <main>
+    <section class="notice warning">
+      Công cụ hỗ trợ soạn thảo và kiểm tra tài liệu, không thay thế thẩm định chuyên gia hoặc quyết định lâm sàng.
+    </section>
+
+    <section id="offline-banner" class="notice offline hidden">
+      Đang ngoại tuyến. Giao diện vẫn mở được nhưng không thể xử lý PDF.
+    </section>
+
+    <section class="panel">
+      <h2>Tạo review mới</h2>
+      <form id="job-form">
+        <label>
+          PDF nguồn
+          <input id="pdf-file" name="file" type="file" accept="application/pdf,.pdf" required>
+          <small>Tối đa 50 MB. Không tải dữ liệu định danh người bệnh.</small>
+        </label>
+
+        <div class="grid two">
+          <label>
+            Chủ đề
+            <input id="topic" name="topic" type="text" value="Sốc tim" minlength="2" required>
+          </label>
+          <label>
+            Đối tượng đọc
+            <input id="audience" name="audience" type="text" value="Bác sĩ và nhân viên y tế">
+          </label>
+        </div>
+
+        <div class="grid two">
+          <label>
+            Mức độ chi tiết
+            <select id="detail-level" name="detail_level">
+              <option value="tóm tắt">Tóm tắt</option>
+              <option value="tiêu chuẩn">Tiêu chuẩn</option>
+              <option value="chuyên sâu" selected>Chuyên sâu</option>
+            </select>
+          </label>
+          <label>
+            Chế độ AI
+            <select id="mode" name="mode">
+              <option value="mock" selected>Mock — không gọi API</option>
+              <option value="live">Gemini live</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="checkbox-row">
+          <input id="confirm-no-phi" name="confirm_no_phi" type="checkbox" value="true">
+          <span>Tôi xác nhận PDF không chứa thông tin định danh người bệnh.</span>
+        </label>
+
+        <label class="checkbox-row">
+          <input id="fail-on-warning" name="fail_on_warning" type="checkbox" value="true">
+          <span>Quality Gate nghiêm ngặt: warning cũng làm tài liệu không đạt.</span>
+        </label>
+
+        <button id="submit-button" class="primary" type="submit">Bắt đầu xử lý</button>
+      </form>
+    </section>
+
+    <section id="job-panel" class="panel hidden" aria-live="polite">
+      <div class="panel-title-row">
+        <h2>Tiến trình</h2>
+        <span id="status-pill" class="status-pill">queued</span>
+      </div>
+      <progress id="progress" max="100" value="0"></progress>
+      <p id="progress-label">Đang chờ...</p>
+      <p id="job-id" class="muted"></p>
+      <div id="metrics" class="metrics hidden"></div>
+      <div id="quality-result"></div>
+      <div id="error-box" class="notice error hidden"></div>
+    </section>
+
+    <section id="downloads-panel" class="panel hidden">
+      <h2>Tải kết quả</h2>
+      <div id="downloads" class="downloads"></div>
+      <p class="muted">Kết quả được lưu trong workspace local của máy đang chạy backend.</p>
+    </section>
+  </main>
+
+  <footer>
+    <span id="health">Đang kiểm tra backend...</span>
+    <span>•</span>
+    <a href="/docs" target="_blank" rel="noreferrer">API docs</a>
+  </footer>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>
