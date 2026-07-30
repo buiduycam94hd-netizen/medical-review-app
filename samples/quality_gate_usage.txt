@@ -1,0 +1,26 @@
+Medical Review App v0.5 - Clinical Quality Gate
+
+$review = Get-ChildItem ".\workspace" -Recurse -Filter "review_spec.json" |
+    Sort-Object LastWriteTime -Descending |
+    Select-Object -First 1
+
+$source = Get-ChildItem ".\workspace" -Recurse -Filter "inspection_report.json" |
+    Sort-Object LastWriteTime -Descending |
+    Select-Object -First 1
+
+python quality_gate_cli.py ^
+    --review $review.FullName ^
+    --source-report $source.FullName ^
+    --output-json ".\workspace\quality_gate_report.json"
+
+Strict mode:
+    python quality_gate_cli.py ^
+        --review $review.FullName ^
+        --source-report $source.FullName ^
+        --fail-on-warning
+
+Exit code 0: passed.
+Exit code 2: quality issues caused failure.
+Exit code 1: command error.
+
+This gate does not prove clinical correctness and does not replace specialist review.
