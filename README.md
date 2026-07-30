@@ -168,3 +168,25 @@ python quality_gate_cli.py `
 Quality Gate là lớp kiểm tra xác định và có thể lặp lại. Điểm tương đồng nguồn
 không chứng minh một phát biểu đúng về lâm sàng; tài liệu vẫn phải được bác sĩ
 có chuyên môn duyệt trước khi sử dụng.
+
+## Local Streamlit MVP v0.6
+
+Khởi động ứng dụng local:
+
+```powershell
+python -m streamlit run streamlit_app.py
+```
+
+Luồng giao diện:
+
+```text
+Upload PDF
+→ PDF Intake và preview trang
+→ Structured AI Synthesis ở mock hoặc Gemini live
+→ Clinical Quality Gate
+→ tạo và tải DOCX
+```
+
+Chế độ Gemini live yêu cầu `GEMINI_API_KEY` trong `.env` và xác nhận tài liệu
+không chứa thông tin định danh người bệnh. Toàn bộ file tạm được lưu cục bộ
+trong `workspace/`, không được commit lên GitHub.

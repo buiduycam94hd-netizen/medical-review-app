@@ -5,3 +5,4 @@ python-dotenv>=1,<2
 pytest>=8,<9
 
 google-genai>=1,<2
+streamlit>=1.41,<2
