@@ -141,3 +141,30 @@ python figure_workflow_cli.py crop `
 Sau khi chọn hình, dùng `build-docx` để tạo file QA trước khi đưa vào review
 chính thức. Phiên bản này không tự gửi hình cho Gemini và không OCR nội dung
 trong hình.
+
+## Clinical Quality Gate v0.5
+
+Quality Gate kiểm tra có cấu trúc trước khi tài liệu được dùng hoặc chia sẻ:
+
+```text
+ReviewSpec JSON + PDF inspection report
+→ kiểm tra cấu trúc
+→ phát hiện dữ liệu nhận dạng có thể có
+→ đối chiếu số liệu và đơn vị với nguồn
+→ ước lượng truy vết theo trang
+→ kiểm tra nguồn hình và tài liệu tham khảo
+→ quality_gate_report.json
+```
+
+Chạy:
+
+```powershell
+python quality_gate_cli.py `
+    --review "E:\duong-dan\review_spec.json" `
+    --source-report "E:\duong-dan\inspection_report.json" `
+    --output-json ".\workspace\quality_gate_report.json"
+```
+
+Quality Gate là lớp kiểm tra xác định và có thể lặp lại. Điểm tương đồng nguồn
+không chứng minh một phát biểu đúng về lâm sàng; tài liệu vẫn phải được bác sĩ
+có chuyên môn duyệt trước khi sử dụng.
