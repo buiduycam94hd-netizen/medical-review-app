@@ -208,3 +208,21 @@ bộ nhớ của một tiến trình và mất khi server khởi động lại.
 
 Bản beta mặc định chỉ bind vào `127.0.0.1`. Không triển khai trực tiếp ra
 Internet và không gửi thông tin định danh người bệnh.
+
+## Persistent Projects & Multi-source v0.8
+
+v0.8 lưu project và job bằng SQLite local, hỗ trợ tối đa 5 nguồn PDF, DOCX,
+PNG hoặc JPEG trong một project, tóm tắt từng nguồn độc lập rồi hợp nhất thành
+ReviewSpec. Cache dùng SHA-256, model, prompt version và processing version để
+tránh lặp lại intake hoặc gọi AI không cần thiết.
+
+Khởi động:
+
+```powershell
+python run_pwa.py
+```
+
+Mở `http://127.0.0.1:8000`. Gemini API key nhập từ PWA chỉ được giữ trong RAM
+backend và được lấy ra khỏi session store khi job bắt đầu. SQLite không lưu API
+key. Dữ liệu project nằm trong `workspace/projects/`; metadata nằm trong
+`data/medical_review.db`.

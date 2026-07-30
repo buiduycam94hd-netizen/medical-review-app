@@ -11,7 +11,7 @@ def test_health_and_pwa_shell():
     health = client.get("/api/health")
     root = client.get("/")
     assert health.status_code == 200
-    assert health.json()["version"] == "0.7.0"
+    assert health.json()["version"] == "0.8.0"
     assert root.status_code == 200
     assert "Medical Review App" in root.text
 

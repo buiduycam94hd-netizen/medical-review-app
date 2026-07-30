@@ -1,0 +1,33 @@
+Medical Review App v0.8 - Persistent Projects & Multi-source
+
+Install:
+    python -m pip install -r requirements.txt
+
+Run:
+    python run_pwa.py
+
+Open:
+    http://127.0.0.1:8000
+
+Main workflow:
+1. Create a project.
+2. Upload 1-5 PDF, DOCX, PNG, or JPEG sources.
+3. Mark one source as primary and disable irrelevant sources.
+4. Use mock mode first.
+5. For Gemini live, enter a BYOK key for one RAM-only session.
+6. Run the persistent multi-source pipeline.
+7. Download ReviewSpec, quality report, source-page map, and DOCX.
+8. Restart the backend and confirm the project is still listed.
+
+PowerShell health check:
+    Invoke-RestMethod http://127.0.0.1:8000/api/health
+
+Manual cleanup:
+    Invoke-RestMethod -Method Post http://127.0.0.1:8000/api/maintenance/cleanup
+
+Local data:
+    data/medical_review.db
+    workspace/projects/
+    workspace/cache/
+
+Never commit data/, workspace/, .env, PDFs, images, JSON artifacts, or DOCX files.
