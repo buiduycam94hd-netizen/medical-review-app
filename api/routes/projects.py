@@ -78,6 +78,7 @@ def delete_project(project_id: str) -> None:
 
 async def _read_upload(upload: UploadFile) -> bytes:
     chunks: list[bytes] = []
+    total_size = 0
 
     while True:
         chunk = await upload.read(1024 * 1024)
@@ -85,13 +86,13 @@ async def _read_upload(upload: UploadFile) -> bytes:
         if not chunk:
             break
 
-        chunks.append(chunk)
-
-        if sum(len(item) for item in chunks) > 50 * 1024 * 1024:
+        total_size += len(chunk)
+        if total_size > 50 * 1024 * 1024:
             raise HTTPException(
                 status_code=413,
                 detail="Một nguồn không được vượt quá 50 MB.",
             )
+        chunks.append(chunk)
 
     return b"".join(chunks)
 

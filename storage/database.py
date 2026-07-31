@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Iterator
 
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 
 class Database:
@@ -209,6 +209,19 @@ class Database:
                     FOREIGN KEY(project_id) REFERENCES projects(project_id)
                         ON DELETE CASCADE
                 );
+
+                CREATE TABLE IF NOT EXISTS release_audits (
+                    audit_id TEXT PRIMARY KEY,
+                    app_version TEXT NOT NULL,
+                    passed INTEGER NOT NULL,
+                    error_count INTEGER NOT NULL,
+                    warning_count INTEGER NOT NULL,
+                    report_json TEXT NOT NULL,
+                    created_at_utc TEXT NOT NULL
+                );
+
+                CREATE INDEX IF NOT EXISTS idx_release_audits_created
+                    ON release_audits(created_at_utc DESC);
                 """
             )
             connection.execute(

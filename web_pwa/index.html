@@ -14,10 +14,10 @@
 <body>
   <header class="app-header">
     <div>
-      <p class="eyebrow">Human Review Studio v0.9</p>
+      <p class="eyebrow">Stable PWA v1.0 RC1</p>
       <h1>Medical Review App</h1>
       <p class="subtitle">
-        Nhiều nguồn → biên tập người dùng → hình → provenance → preflight → DOCX
+        Local-first → nhiều nguồn → Human Review → verified DOCX
       </p>
     </div>
     <button id="install-button" class="secondary hidden" type="button">
@@ -33,6 +33,25 @@
 
     <section id="offline-banner" class="notice offline hidden">
       Đang ngoại tuyến. Có thể xem giao diện nhưng không thể xử lý nguồn.
+    </section>
+
+    <section id="access-panel" class="panel access-panel hidden">
+      <h2>Truy cập LAN được bảo vệ</h2>
+      <p class="muted">
+        Nhập token tạm thời được hiển thị trong PowerShell trên laptop chạy backend.
+      </p>
+      <div class="grid two">
+        <label>
+          LAN access token
+          <input id="access-token" type="password" autocomplete="off">
+        </label>
+        <div class="access-action">
+          <button id="save-access-token" class="secondary" type="button">
+            Áp dụng token cho phiên này
+          </button>
+        </div>
+      </div>
+      <p id="access-status" class="muted"></p>
     </section>
 
     <div class="layout">
@@ -200,7 +219,7 @@
         <section id="studio-panel" class="panel hidden">
           <div class="panel-title-row">
             <div>
-              <p class="eyebrow">Human Review Studio v0.9</p>
+              <p class="eyebrow">Stable PWA v1.0 RC1</p>
               <h2>Biên tập, hình, nguồn và preflight</h2>
             </div>
             <button id="open-studio" class="primary" type="button">
@@ -361,6 +380,8 @@
 
   <footer>
     <span id="health">Đang kiểm tra backend...</span>
+    <span>•</span>
+    <span id="release-status">Release diagnostics chưa chạy</span>
     <span>•</span>
     <a href="/docs" target="_blank" rel="noreferrer">API docs</a>
   </footer>

@@ -115,3 +115,21 @@ textarea {
   .crop-stage { width: 100%; }
   textarea { min-height: 320px; }
 }
+
+
+.access-panel {
+  border-color: var(--primary);
+}
+
+.access-action {
+  display: flex;
+  align-items: end;
+}
+
+.download-button {
+  width: 100%;
+  text-align: left;
+  color: var(--primary-dark);
+  background: #f0fdfa;
+  border: 1px solid var(--border);
+}

@@ -1,7 +1,7 @@
 from storage.database import Database
 
 
-def test_v09_database_creates_studio_tables(tmp_path):
+def test_v100_database_keeps_studio_tables_and_adds_release_audits(tmp_path):
     database = Database(tmp_path / "app.db")
     database.initialize()
     connection = database.connect()
@@ -23,5 +23,6 @@ def test_v09_database_creates_studio_tables(tmp_path):
         "studio_figures",
         "claim_provenance",
         "section_approvals",
+        "release_audits",
     } <= names
-    assert version == "2"
+    assert version == "3"
