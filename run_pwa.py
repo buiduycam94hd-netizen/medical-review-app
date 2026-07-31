@@ -62,7 +62,7 @@ def main() -> int:
     PID_FILE.write_text(str(os.getpid()), encoding="utf-8")
     atexit.register(_remove_pid_file)
 
-    print("Medical Review App 1.0 release candidate")
+    print("Medical Review App 1.0 stable")
     print(f"Listening on http://{host}:{args.port}")
     if non_loopback:
         print("Protected LAN mode is enabled. Do not expose this port to the Internet.")

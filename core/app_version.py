@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 
-APP_VERSION = "1.0.0-rc.1"
-RELEASE_CHANNEL = "release-candidate"
-PROCESSING_VERSION = "v1.0-rc1"
+APP_VERSION = "1.0.0"
+RELEASE_CHANNEL = "stable"
+PROCESSING_VERSION = "v1.0"
 MIN_SUPPORTED_PYTHON = (3, 11)

@@ -1,4 +1,4 @@
-# Release Checklist 1.0
+# Release Candidate Checklist 1.0
 
 - [ ] All automated tests pass.
 - [ ] `python release_check_cli.py --strict` passes.

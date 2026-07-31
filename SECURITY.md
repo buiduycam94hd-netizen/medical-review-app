@@ -2,8 +2,8 @@
 
 ## Supported release
 
-Security fixes target the latest stable 1.x release and the active release
-candidate.
+Security fixes target the latest stable 1.x release. Pre-release branches are
+supported only while actively tested.
 
 ## Safe deployment
 
