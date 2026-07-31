@@ -245,9 +245,9 @@ claim nguy cơ cao chưa xác nhận, section chưa duyệt, ngôn ngữ tương
 khác biệt, khoảng liều đảo và khả năng mở lại DOCX. Điểm tương đồng nguồn không
 chứng minh tính đúng đắn lâm sàng; bản cuối vẫn phải được chuyên gia duyệt.
 
-## Medical Review App 1.0 Release Candidate
+## Medical Review App 1.0 Stable
 
-Version `1.0.0-rc.1` adds release hardening without changing the core clinical
+Version `1.0.0` is the first stable local-first release. It preserves the core clinical
 principle: AI produces validated structured data, users verify sources and
 figures, and the fixed renderer creates DOCX.
 
@@ -272,4 +272,4 @@ Start on a trusted LAN with a temporary access token:
 The application is not a medical device, does not support identifiable patient
 records, and must not be exposed directly to the public Internet. Read
 `PRIVACY.md`, `SECURITY.md`, `LIMITATIONS.md`, and `DATA_RETENTION.md` before
-release.
+use.

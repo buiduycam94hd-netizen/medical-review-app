@@ -1,4 +1,4 @@
-"""FastAPI backend and PWA host for Medical Review App v1.0 RC1."""
+"""FastAPI backend and PWA host for Medical Review App v1.0."""
 
 from __future__ import annotations
 
@@ -57,7 +57,7 @@ app = FastAPI(
     title="Medical Review App API",
     version=APP_VERSION,
     description=(
-        "Stable local-first release candidate with protected LAN mode, "
+        "Stable local-first release with protected LAN mode, "
         "privacy-safe logging, hardened uploads, persistent projects, "
         "Human Review Studio, quality checks, and verified DOCX rendering."
     ),
