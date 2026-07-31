@@ -1,4 +1,4 @@
-"""Tests for the v0.9 FastAPI shell and installable PWA metadata."""
+"""Tests for the v1.0 release-candidate API and PWA metadata."""
 
 from fastapi.testclient import TestClient
 
@@ -13,8 +13,10 @@ def test_health_and_pwa_shell():
     root = client.get("/")
 
     assert health.status_code == 200
-    assert health.json()["version"] == "0.9.0"
+    assert health.json()["version"] == "1.0.0-rc.1"
     assert health.json()["human_review_studio"] is True
+    assert health.json()["privacy_safe_logging"] is True
+    assert health.json()["hardened_uploads"] is True
     assert root.status_code == 200
     assert "Medical Review App" in root.text
 

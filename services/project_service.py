@@ -19,6 +19,7 @@ from schemas.project_schema import (
     SourceUpdate,
 )
 from services.source_intake import SUPPORTED_EXTENSIONS
+from services.upload_security import validate_upload
 from services.workspace_manager import safe_name
 from storage.repository import AppRepository
 
@@ -142,14 +143,9 @@ class ProjectService:
         if current_total + len(content) > MAX_PROJECT_BYTES:
             raise ValueError("Total project uploads may not exceed 100 MB.")
 
-        extension = Path(original_name).suffix.lower()
-        if extension not in SUPPORTED_EXTENSIONS:
-            raise ValueError(
-                "Supported source types: PDF, DOCX, PNG, JPG, JPEG."
-            )
-
-        self._validate_magic(extension, content)
-        digest = hashlib.sha256(content).hexdigest()
+        validated = validate_upload(original_name, content)
+        extension = validated.extension
+        digest = validated.sha256
         duplicate = self.repository.find_source_by_hash(project_id, digest)
 
         if duplicate is not None:
@@ -164,7 +160,7 @@ class ProjectService:
             raise ValueError("role must be primary or supplemental.")
 
         workspace = Path(project.workspace_path)
-        stem = safe_name(Path(original_name).stem, fallback="source")
+        stem = safe_name(Path(validated.safe_name).stem, fallback="source")
         stored_name = f"{digest[:12]}_{stem}{extension}"
         target = workspace / "sources" / stored_name
         target.write_bytes(content)
@@ -172,11 +168,11 @@ class ProjectService:
         try:
             return self.repository.add_source(
                 project_id=project_id,
-                original_name=Path(original_name).name,
+                original_name=validated.safe_name,
                 stored_name=stored_name,
                 file_path=target,
                 sha256=digest,
-                media_type=media_type or self._default_media_type(extension),
+                media_type=media_type or validated.media_type,
                 extension=extension,
                 source_kind=source_kind,
                 role=selected_role,

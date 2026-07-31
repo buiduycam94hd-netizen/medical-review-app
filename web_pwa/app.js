@@ -30,6 +30,11 @@ const downloads = document.querySelector("#downloads");
 const healthLabel = document.querySelector("#health");
 const offlineBanner = document.querySelector("#offline-banner");
 const installButton = document.querySelector("#install-button");
+const accessPanel = document.querySelector("#access-panel");
+const accessTokenInput = document.querySelector("#access-token");
+const saveAccessTokenButton = document.querySelector("#save-access-token");
+const accessStatus = document.querySelector("#access-status");
+const releaseStatus = document.querySelector("#release-status");
 
 let activeProjectId = null;
 let currentProjectDetail = null;
@@ -58,6 +63,9 @@ async function api(path, options = {}) {
     ...options,
     headers: {
       ...(options.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
+      ...(sessionStorage.getItem("medreview_access_token")
+        ? { "X-MedReview-Token": sessionStorage.getItem("medreview_access_token") }
+        : {}),
       ...(options.headers || {}),
     },
   });
@@ -87,11 +95,57 @@ window.addEventListener("online", updateConnectivity);
 window.addEventListener("offline", updateConnectivity);
 updateConnectivity();
 
+saveAccessTokenButton.addEventListener("click", async () => {
+  const token = accessTokenInput.value.trim();
+  if (token.length < 16) {
+    accessStatus.textContent = "Token phải có ít nhất 16 ký tự.";
+    return;
+  }
+  sessionStorage.setItem("medreview_access_token", token);
+  accessTokenInput.value = "";
+  accessStatus.textContent = "Đã áp dụng token cho tab hiện tại.";
+  clearError();
+  await loadProjects();
+});
+
+async function downloadProtected(url, filename) {
+  const headers = sessionStorage.getItem("medreview_access_token")
+    ? { "X-MedReview-Token": sessionStorage.getItem("medreview_access_token") }
+    : {};
+  const response = await fetch(url, { cache: "no-store", headers });
+  if (!response.ok) {
+    let detail = `HTTP ${response.status}`;
+    try {
+      const payload = await response.json();
+      detail = payload.detail || detail;
+    } catch {
+      // Keep the status-only error.
+    }
+    throw new Error(detail);
+  }
+  const blob = await response.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = objectUrl;
+  anchor.download = filename || "download";
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(objectUrl);
+}
+
 async function checkHealth() {
   try {
     const data = await api("/api/health");
     healthLabel.textContent =
       `Backend v${data.version} • ${data.max_sources} nguồn • ${data.max_project_mb} MB/project`;
+    setHidden(accessPanel, !data.access_token_required);
+    if (data.access_token_required) {
+      accessStatus.textContent = sessionStorage.getItem("medreview_access_token")
+        ? "Token đã được lưu cho tab hiện tại."
+        : "Cần nhập token trước khi mở project hoặc chạy API.";
+    }
+    releaseStatus.textContent = `${data.release_channel} • schema ${data.schema_version}`;
   } catch (error) {
     healthLabel.textContent = `Backend lỗi: ${error.message}`;
   }
@@ -382,11 +436,18 @@ function renderDownloads(downloadMap) {
   downloads.replaceChildren();
 
   Object.entries(downloadMap || {}).forEach(([name, href]) => {
-    const link = document.createElement("a");
-    link.href = href;
-    link.download = "";
-    link.textContent = labels[name] || name;
-    downloads.append(link);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "download-button";
+    button.textContent = labels[name] || name;
+    button.addEventListener("click", async () => {
+      try {
+        await downloadProtected(href, labels[name] || name);
+      } catch (error) {
+        showError(error.message);
+      }
+    });
+    downloads.append(button);
   });
 
   setHidden(downloadsPanel, Object.keys(downloadMap || {}).length === 0);
@@ -552,8 +613,17 @@ window.addEventListener("appinstalled", () => {
 });
 
 if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/service-worker.js");
+  window.addEventListener("load", async () => {
+    const registration = await navigator.serviceWorker.register("/service-worker.js");
+    registration.addEventListener("updatefound", () => {
+      const worker = registration.installing;
+      if (!worker) return;
+      worker.addEventListener("statechange", () => {
+        if (worker.state === "installed" && navigator.serviceWorker.controller) {
+          releaseStatus.textContent = "Có bản giao diện mới — tải lại trang để cập nhật";
+        }
+      });
+    });
   });
 }
 
@@ -991,12 +1061,24 @@ document.querySelector("#export-studio-docx").addEventListener("click", async ()
     });
     renderPreflight(result.preflight);
     if (result.download_url) {
-      studioDownload.href = result.download_url;
+      studioDownload.dataset.downloadUrl = result.download_url;
+      studioDownload.dataset.downloadName = result.output_name || "medical_review.docx";
       studioDownload.textContent = `Tải ${result.output_name}`;
       setHidden(studioDownload, false);
     } else {
       setHidden(studioDownload, true);
     }
+  } catch (error) {
+    showError(error.message);
+  }
+});
+
+studioDownload.addEventListener("click", async (event) => {
+  event.preventDefault();
+  const url = studioDownload.dataset.downloadUrl;
+  if (!url) return;
+  try {
+    await downloadProtected(url, studioDownload.dataset.downloadName || "medical_review.docx");
   } catch (error) {
     showError(error.message);
   }

@@ -79,3 +79,6 @@ dist/
 workspace/
 outputs/
 data/
+logs/
+.runtime/
+backups/

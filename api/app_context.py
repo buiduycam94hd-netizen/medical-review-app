@@ -17,6 +17,8 @@ from storage.studio_repository import StudioRepository
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 WORKSPACE_ROOT = PROJECT_ROOT / "workspace"
 DATA_ROOT = PROJECT_ROOT / "data"
+LOG_ROOT = PROJECT_ROOT / "logs"
+RUNTIME_ROOT = PROJECT_ROOT / ".runtime"
 PROJECTS_ROOT = WORKSPACE_ROOT / "projects"
 CACHE_ROOT = WORKSPACE_ROOT / "cache"
 DATABASE_PATH = DATA_ROOT / "medical_review.db"
