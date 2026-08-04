@@ -400,15 +400,26 @@ function renderMetrics(data) {
   const items = [
     ["Nguồn", metrics.sources ?? "—"],
     ["Trang", metrics.pages ?? "—"],
+    [
+      "Độ phủ chunk",
+      metrics.chunk_coverage_ratio == null
+        ? "—"
+        : `${Math.round(metrics.chunk_coverage_ratio * 100)}%`,
+    ],
+    ["Chunk", `${metrics.chunks_processed ?? "—"}/${metrics.chunks_total ?? "—"}`],
+    ["Evidence", metrics.evidence_units ?? "—"],
+    ["Chương", `${metrics.chapters_completed ?? "—"}/${metrics.chapters_planned ?? "—"}`],
     ["Claims", metrics.claims ?? "—"],
     [
-      "Truy vết",
+      "Truy vết Quality Gate",
       metrics.source_coverage_ratio == null
         ? "—"
         : `${Math.round(metrics.source_coverage_ratio * 100)}%`,
     ],
+    ["Lượt AI", metrics.ai_calls ?? "—"],
     ["Cache intake", metrics.intake_cache_hits ?? "—"],
-    ["Cache summary", metrics.summary_cache_hits ?? "—"],
+    ["Cache evidence", metrics.evidence_cache_hits ?? "—"],
+    ["Cache chapter", metrics.chapter_cache_hits ?? "—"],
   ];
 
   metricsPanel.replaceChildren();
@@ -429,6 +440,13 @@ function renderDownloads(downloadMap) {
   const labels = {
     combined_report: "Combined inspection report",
     source_page_map: "Source page map",
+    source_structure: "Source structure",
+    chunk_catalog: "Chunk catalog",
+    chapter_plan: "Chapter plan",
+    evidence_store: "Evidence store",
+    coverage_report: "Coverage report",
+    review_bundle: "ReviewBundle v1.1",
+    generation_metrics: "Generation metrics",
     review_spec: "ReviewSpec JSON",
     quality_report: "Quality report",
     docx: "Medical Review DOCX",

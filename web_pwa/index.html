@@ -14,10 +14,10 @@
 <body>
   <header class="app-header">
     <div>
-      <p class="eyebrow">Stable PWA v1.0</p>
+      <p class="eyebrow">PWA v1.1 RC1</p>
       <h1>Medical Review App</h1>
       <p class="subtitle">
-        Local-first → nhiều nguồn → Human Review → verified DOCX
+        Local-first → toàn bộ chunk → từng chương → Human Review → DOCX
       </p>
     </div>
     <button id="install-button" class="secondary hidden" type="button">
@@ -158,7 +158,7 @@
 
           <div id="source-list" class="source-list"></div>
 
-          <h3>3. Chạy pipeline</h3>
+          <h3>3. Chạy pipeline tổng hợp theo chương</h3>
           <form id="job-form">
             <div class="grid two">
               <label>
@@ -189,7 +189,7 @@
             </label>
             <div class="button-row">
               <button id="start-job" class="primary" type="submit">
-                Bắt đầu xử lý
+                Bắt đầu tổng hợp theo chương
               </button>
               <button id="cancel-job" class="secondary hidden" type="button">
                 Yêu cầu hủy
@@ -219,7 +219,7 @@
         <section id="studio-panel" class="panel hidden">
           <div class="panel-title-row">
             <div>
-              <p class="eyebrow">Stable PWA v1.0</p>
+              <p class="eyebrow">PWA v1.1 RC1</p>
               <h2>Biên tập, hình, nguồn và preflight</h2>
             </div>
             <button id="open-studio" class="primary" type="button">

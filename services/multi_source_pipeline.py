@@ -1,4 +1,4 @@
-"""Persistent multi-source project pipeline with deterministic local cache."""
+"""Persistent multi-source hierarchical pipeline for Medical Review App v1.1."""
 
 from __future__ import annotations
 
@@ -9,25 +9,31 @@ from pathlib import Path
 
 from core.ai_settings import AISettings
 from renderer.docx_renderer import render_review
-from schemas.project_schema import JobRecord, ProjectRecord, SourceRecord
+from schemas.chapter_synthesis_schema import (
+    ChapterDraft,
+    ChapterPlan,
+    ChunkEvidence,
+    GenerationMetrics,
+    SourceRegistryItem,
+)
+from schemas.project_schema import ProjectRecord, SourceRecord
 from schemas.quality_gate_schema import QualityGateReport
-from schemas.review_schema import ReviewSpec
 from schemas.source_document_schema import (
     PDFInspectionReport,
     PDFPageReport,
     SourceDocumentMetadata,
 )
-from schemas.synthesis_request_schema import SynthesisRequest
-from schemas.synthesis_result_schema import ChunkSummary, GeneratedReview
-from services.cache_service import (
-    CacheService,
-    PROCESSING_VERSION,
-    PROMPT_VERSION,
-)
+from schemas.synthesis_request_schema import SourceChunk, SynthesisRequest
+from services.cache_service import CacheService, PROCESSING_VERSION, PROMPT_VERSION
 from services.clinical_quality_gate import run_quality_gate
+from services.document_chunker import chunk_pdf_report
 from services.gemini_client import GeminiStructuredClient, MockStructuredClient
+from services.hierarchical_synthesis_service import (
+    HierarchicalSynthesisService,
+    build_coverage_report,
+    build_source_catalog,
+)
 from services.source_intake import inspect_source
-from services.synthesis_service import SynthesisService
 from storage.repository import AppRepository
 
 
@@ -42,8 +48,16 @@ class JobCancelled(RuntimeError):
 @dataclass(frozen=True, slots=True)
 class ProjectRunPaths:
     root: Path
+    chapters_dir: Path
     combined_report_json: Path
     source_page_map_json: Path
+    source_structure_json: Path
+    chunk_catalog_json: Path
+    chapter_plan_json: Path
+    evidence_store_json: Path
+    coverage_report_json: Path
+    review_bundle_json: Path
+    generation_metrics_json: Path
     review_json: Path
     quality_json: Path
     output_docx: Path
@@ -52,10 +66,20 @@ class ProjectRunPaths:
 def create_run_paths(project: ProjectRecord, job_id: str) -> ProjectRunPaths:
     root = Path(project.workspace_path) / "runs" / job_id
     root.mkdir(parents=True, exist_ok=False)
+    chapters_dir = root / "chapters"
+    chapters_dir.mkdir()
     return ProjectRunPaths(
         root=root,
+        chapters_dir=chapters_dir,
         combined_report_json=root / "combined_inspection_report.json",
         source_page_map_json=root / "source_page_map.json",
+        source_structure_json=root / "source_structure.json",
+        chunk_catalog_json=root / "chunk_catalog.json",
+        chapter_plan_json=root / "chapter_plan.json",
+        evidence_store_json=root / "evidence_store.json",
+        coverage_report_json=root / "coverage_report.json",
+        review_bundle_json=root / "review_bundle.json",
+        generation_metrics_json=root / "generation_metrics.json",
         review_json=root / "review_spec.json",
         quality_json=root / "quality_gate_report.json",
         output_docx=root / "medical_review.docx",
@@ -64,10 +88,8 @@ def create_run_paths(project: ProjectRecord, job_id: str) -> ProjectRunPaths:
 
 def _check_cancel(repository: AppRepository, job_id: str) -> None:
     job = repository.get_job(job_id)
-
     if job is None:
         raise JobCancelled("Job no longer exists.")
-
     if job.cancel_requested:
         raise JobCancelled("Job was cancelled by the user.")
 
@@ -182,7 +204,6 @@ def _source_report(
             )
         }
     )
-
     intake_path = (
         Path(project.workspace_path)
         / "intake"
@@ -205,113 +226,87 @@ def _source_report(
     return report, cache_hit
 
 
-def _summary_quotas(source_count: int, max_chunks: int) -> list[int]:
-    if source_count < 1:
-        return []
+def _build_source_registry(
+    sources: list[SourceRecord],
+    reports: list[PDFInspectionReport],
+) -> list[SourceRegistryItem]:
+    return [
+        SourceRegistryItem(
+            source_id=source.source_id,
+            source_file=source.original_name,
+            source_sha256=source.sha256,
+            source_kind=source.source_kind,
+            role=source.role,
+            title=report.metadata.title,
+            author=report.metadata.author,
+            organization=source.organization,
+            publication_year=source.publication_year,
+            page_count=report.metadata.page_count,
+            text_page_count=report.text_page_count + report.mixed_page_count,
+            text_character_count=report.total_text_character_count,
+        )
+        for source, report in zip(sources, reports, strict=True)
+    ]
 
-    base, remainder = divmod(max_chunks, source_count)
-    return [base + (1 if index < remainder else 0) for index in range(source_count)]
 
-
-def _load_or_create_summaries(
+def _build_chunks(
+    sources: list[SourceRecord],
+    reports: list[PDFInspectionReport],
     *,
-    service: SynthesisService,
-    cache: CacheService,
-    source: SourceRecord,
-    report: PDFInspectionReport,
-    request: SynthesisRequest,
-    quota: int,
-    model_name: str,
-) -> tuple[list[ChunkSummary], bool, bool]:
-    if quota < 1 or report.total_text_character_count == 0:
-        return [], False, False
-
-    source_request = request.model_copy(update={"max_chunks": quota})
-    key = cache.build_key(
-        "source_summaries",
-        {
-            "source_sha256": source.sha256,
-            "model": model_name,
-            "prompt_version": PROMPT_VERSION,
-            "processing_version": PROCESSING_VERSION,
-            "topic": request.topic,
-            "audience": request.audience,
-            "language": request.language,
-            "max_chunk_chars": request.max_chunk_chars,
-            "quota": quota,
-        },
-    )
-    cached = cache.load_json("source_summaries", key)
-
-    if cached is not None:
-        payload = dict(cached)
-        summaries = [
-            ChunkSummary.model_validate(item).model_copy(
-                update={"source_file": source.original_name}
+    max_chunk_chars: int,
+) -> tuple[list[SourceChunk], dict[str, SourceRecord]]:
+    chunks: list[SourceChunk] = []
+    chunk_sources: dict[str, SourceRecord] = {}
+    for source, report in zip(sources, reports, strict=True):
+        for item in chunk_pdf_report(report, max_chars=max_chunk_chars):
+            chunk = item.model_copy(
+                update={
+                    "chunk_id": f"{source.source_id[:8]}_{item.chunk_id}",
+                    "source_file": source.original_name,
+                }
             )
-            for item in payload.get("summaries", [])
-        ]
-        return summaries, bool(payload.get("truncated")), True
+            chunks.append(chunk)
+            chunk_sources[chunk.chunk_id] = source
+    return chunks, chunk_sources
 
-    summaries, truncated = service.summarize_chunks(report, source_request)
-    cache.save_json(
-        "source_summaries",
-        key,
+
+def _chunk_catalog(chunks: list[SourceChunk]) -> list[dict[str, object]]:
+    return [
         {
-            "summaries": [item.model_dump(mode="json") for item in summaries],
-            "truncated": truncated,
-        },
-    )
-    return summaries, truncated, False
+            "chunk_id": item.chunk_id,
+            "source_file": item.source_file,
+            "page_numbers": item.page_numbers,
+            "character_count": item.character_count,
+            "text_sha256": hashlib.sha256(item.text.encode("utf-8")).hexdigest(),
+        }
+        for item in chunks
+    ]
 
 
-def _load_or_create_review(
-    *,
-    service: SynthesisService,
-    cache: CacheService,
-    combined_report: PDFInspectionReport,
-    request: SynthesisRequest,
-    summaries: list[ChunkSummary],
-    chunks_truncated: bool,
-    model_name: str,
-) -> tuple[GeneratedReview, bool]:
-    summary_digest = hashlib.sha256(
+def _reference_strings(
+    sources: list[SourceRecord],
+    reports: list[PDFInspectionReport],
+) -> list[str]:
+    references: list[str] = []
+    for source, report in zip(sources, reports, strict=True):
+        creator = source.organization or report.metadata.author or "Không rõ tác giả"
+        title = report.metadata.title or Path(source.original_name).stem
+        year = str(source.publication_year) if source.publication_year else "không rõ năm"
+        references.append(
+            f"{creator}. {title}. {year}. Nguồn tệp: {source.original_name}."
+        )
+    return list(dict.fromkeys(references))
+
+
+def _json_digest(payload: object) -> str:
+    return hashlib.sha256(
         json.dumps(
-            [item.model_dump(mode="json") for item in summaries],
+            payload,
             ensure_ascii=False,
             sort_keys=True,
+            separators=(",", ":"),
         ).encode("utf-8")
     ).hexdigest()
-    key = cache.build_key(
-        "review_synthesis",
-        {
-            "summary_digest": summary_digest,
-            "model": model_name,
-            "prompt_version": PROMPT_VERSION,
-            "processing_version": PROCESSING_VERSION,
-            "topic": request.topic,
-            "audience": request.audience,
-            "language": request.language,
-            "detail_level": request.detail_level,
-        },
-    )
-    cached = cache.load_json("review_synthesis", key)
-
-    if cached is not None:
-        return GeneratedReview.model_validate(cached), True
-
-    review = service.synthesize_review(
-        report=combined_report,
-        request=request,
-        summaries=summaries,
-        chunks_truncated=chunks_truncated,
-    )
-    cache.save_json(
-        "review_synthesis",
-        key,
-        review.model_dump(mode="json"),
-    )
-    return review, False
 
 
 def process_project_job(
@@ -323,14 +318,12 @@ def process_project_job(
     settings: AISettings,
     api_key: str | None,
 ) -> None:
-    """Run a persistent multi-source project job."""
+    """Run a persistent, full-coverage hierarchical project job."""
     job = repository.get_job(job_id)
-
     if job is None:
         return
 
     project = repository.get_project(job.project_id)
-
     if project is None:
         repository.update_job(
             job_id,
@@ -342,14 +335,8 @@ def process_project_job(
         )
         return
 
-    run_paths: ProjectRunPaths | None = None
-
     try:
-        sources = repository.list_sources(
-            project.project_id,
-            enabled_only=True,
-        )
-
+        sources = repository.list_sources(project.project_id, enabled_only=True)
         if not sources:
             raise RuntimeError("Project has no enabled sources.")
 
@@ -358,7 +345,7 @@ def process_project_job(
             job_id,
             status="running",
             stage="source_intake",
-            progress=5,
+            progress=3,
             message=f"Đang kiểm tra {len(sources)} nguồn.",
         )
         run_paths = create_run_paths(project, job_id)
@@ -369,10 +356,9 @@ def process_project_job(
             _check_cancel(repository, job_id)
             repository.update_job(
                 job_id,
-                progress=5 + int(20 * index / len(sources)),
+                progress=3 + int(17 * index / len(sources)),
                 message=f"Đang kiểm tra nguồn {index}/{len(sources)}.",
             )
-
             try:
                 report, hit = _source_report(
                     repository,
@@ -392,23 +378,51 @@ def process_project_job(
                 )
                 raise
 
-        combined_report, page_map = _combined_report(
-            project,
-            sources,
-            reports,
-        )
+        combined_report, page_map = _combined_report(project, sources, reports)
         combined_report.to_json_file(run_paths.combined_report_json)
         run_paths.source_page_map_json.write_text(
             json.dumps(page_map, ensure_ascii=False, indent=2),
             encoding="utf-8",
         )
-        _check_cancel(repository, job_id)
+        registry = _build_source_registry(sources, reports)
+        run_paths.source_structure_json.write_text(
+            json.dumps(
+                [item.model_dump(mode="json") for item in registry],
+                ensure_ascii=False,
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
 
+        chunks, chunk_sources = _build_chunks(
+            sources,
+            reports,
+            max_chunk_chars=request.max_chunk_chars,
+        )
+        run_paths.chunk_catalog_json.write_text(
+            json.dumps(_chunk_catalog(chunks), ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+        if not chunks:
+            raise RuntimeError(
+                "Không tìm thấy lớp văn bản có thể tổng hợp. OCR chưa nằm trong v1.1."
+            )
+        if len(chunks) > request.max_chunks:
+            raise RuntimeError(
+                "Tài liệu tạo ra "
+                f"{len(chunks)} chunk, vượt ngưỡng an toàn {request.max_chunks}. "
+                "Pipeline v1.1 không cắt âm thầm. Hãy tăng MAX_TOTAL_CHUNKS "
+                "sau khi đánh giá RPM/chi phí hoặc chia project thành bộ nguồn nhỏ hơn."
+            )
+
+        _check_cancel(repository, job_id)
         repository.update_job(
             job_id,
-            stage="source_summaries",
-            progress=30,
-            message="Đang tóm tắt từng nguồn độc lập.",
+            stage="chapter_planning",
+            progress=23,
+            message=(
+                f"Đã lập danh mục toàn bộ {len(chunks)} chunk; đang tạo dàn ý chương."
+            ),
         )
         effective_key = api_key or settings.api_key
         client = (
@@ -417,80 +431,236 @@ def process_project_job(
             else GeminiStructuredClient(
                 api_key=effective_key or settings.require_api_key(),
                 model=settings.model,
+                max_output_tokens=settings.max_output_tokens,
+                max_retries=settings.max_retries,
+                retry_base_seconds=settings.retry_base_seconds,
+                request_interval_seconds=settings.request_interval_seconds,
             )
         )
+        model_name = "mock" if job.mode == "mock" else settings.model
+        plan_cache_hit = False
+        evidence_cache_hits = 0
+        chapter_cache_hits = 0
+        chunk_results: list[ChunkEvidence] = []
+        evidence_units = []
+        chapters: list[ChapterDraft] = []
+        processed_chunks: list[SourceChunk] = []
+        pipeline_warnings: list[str] = []
 
         try:
-            synthesis_service = SynthesisService(
+            service = HierarchicalSynthesisService(
                 client=client,
                 prompt_dir=PROMPT_DIR,
                 temperature=settings.temperature,
             )
-            quotas = _summary_quotas(len(sources), request.max_chunks)
-            summaries: list[ChunkSummary] = []
-            chunks_truncated = False
-            summary_cache_hits = 0
+            source_catalog = build_source_catalog(
+                registry=registry,
+                chunks=chunks,
+            )
+            plan_key = cache.build_key(
+                "chapter_plan",
+                {
+                    "source_hashes": [item.source_sha256 for item in registry],
+                    "topic": request.topic,
+                    "audience": request.audience,
+                    "language": request.language,
+                    "detail_level": request.detail_level,
+                    "model": model_name,
+                    "prompt_version": PROMPT_VERSION,
+                    "processing_version": PROCESSING_VERSION,
+                    "catalog_digest": _json_digest(source_catalog),
+                },
+            )
+            cached_plan = cache.load_json("chapter_plan", plan_key)
+            if cached_plan is None:
+                plan = service.create_chapter_plan(
+                    request=request,
+                    source_catalog=source_catalog,
+                )
+                cache.save_json(
+                    "chapter_plan",
+                    plan_key,
+                    plan.model_dump(mode="json"),
+                )
+            else:
+                plan = ChapterPlan.model_validate(cached_plan)
+                plan_cache_hit = True
+            run_paths.chapter_plan_json.write_text(
+                plan.model_dump_json(indent=2),
+                encoding="utf-8",
+            )
+            plan_digest = _json_digest(plan.model_dump(mode="json"))
 
-            for index, (source, report, quota) in enumerate(
-                zip(sources, reports, quotas, strict=True),
-                start=1,
-            ):
+            for index, chunk in enumerate(chunks, start=1):
                 _check_cancel(repository, job_id)
                 repository.update_job(
                     job_id,
-                    progress=30 + int(30 * index / len(sources)),
-                    message=f"Đang tóm tắt nguồn {index}/{len(sources)}.",
+                    stage="evidence_extraction",
+                    progress=27 + int(35 * index / len(chunks)),
+                    message=(
+                        f"Đang trích bằng chứng từ chunk {index}/{len(chunks)}; "
+                        "không bỏ qua phần cuối tài liệu."
+                    ),
                 )
-                source_summaries, truncated, hit = _load_or_create_summaries(
-                    service=synthesis_service,
-                    cache=cache,
-                    source=source,
-                    report=report,
-                    request=request,
-                    quota=quota,
-                    model_name="mock" if job.mode == "mock" else settings.model,
+                source = chunk_sources[chunk.chunk_id]
+                evidence_key = cache.build_key(
+                    "chapter_evidence",
+                    {
+                        "source_sha256": source.sha256,
+                        "chunk_id": chunk.chunk_id,
+                        "chunk_text_sha256": hashlib.sha256(
+                            chunk.text.encode("utf-8")
+                        ).hexdigest(),
+                        "plan_digest": plan_digest,
+                        "topic": request.topic,
+                        "model": model_name,
+                        "prompt_version": PROMPT_VERSION,
+                        "processing_version": PROCESSING_VERSION,
+                    },
                 )
-                summaries.extend(source_summaries)
-                chunks_truncated = chunks_truncated or truncated or quota == 0
-                summary_cache_hits += int(hit)
+                cached = cache.load_json("chapter_evidence", evidence_key)
+                if cached is None:
+                    chunk_result = service.extract_chunk_evidence(
+                        request=request,
+                        chunk=chunk,
+                        plan=plan,
+                    )
+                    cache.save_json(
+                        "chapter_evidence",
+                        evidence_key,
+                        chunk_result.model_dump(mode="json"),
+                    )
+                else:
+                    chunk_result = ChunkEvidence.model_validate(cached)
+                    evidence_cache_hits += 1
+                chunk_results.append(chunk_result)
+                processed_chunks.append(chunk)
+                evidence_units.extend(
+                    service.materialize_evidence_units(
+                        chunk_result=chunk_result,
+                        source_id=source.source_id,
+                    )
+                )
+                pipeline_warnings.extend(chunk_result.limitations)
 
-            if not summaries:
-                raise RuntimeError(
-                    "No extractable text was found in enabled sources. "
-                    "OCR is not included in v0.8."
-                )
-
-            _check_cancel(repository, job_id)
-            repository.update_job(
-                job_id,
-                stage="review_synthesis",
-                progress=66,
-                message="Đang hợp nhất các bản tóm tắt thành ReviewSpec.",
+            run_paths.evidence_store_json.write_text(
+                json.dumps(
+                    [item.model_dump(mode="json") for item in evidence_units],
+                    ensure_ascii=False,
+                    indent=2,
+                ),
+                encoding="utf-8",
             )
-            generated, review_cache_hit = _load_or_create_review(
-                service=synthesis_service,
-                cache=cache,
-                combined_report=combined_report,
+            if not evidence_units:
+                raise RuntimeError(
+                    "Không trích được EvidenceUnit liên quan từ các nguồn. "
+                    "Hãy kiểm tra chủ đề, lớp văn bản và tài liệu đầu vào."
+                )
+
+            for index, chapter in enumerate(plan.chapters, start=1):
+                _check_cancel(repository, job_id)
+                repository.update_job(
+                    job_id,
+                    stage="chapter_synthesis",
+                    progress=63 + int(17 * index / len(plan.chapters)),
+                    message=f"Đang viết chương {index}/{len(plan.chapters)}: {chapter.title}",
+                )
+                chapter_evidence = [
+                    item for item in evidence_units
+                    if chapter.chapter_id in item.target_chapter_ids
+                ]
+                chapter_key = cache.build_key(
+                    "chapter_draft",
+                    {
+                        "chapter": chapter.model_dump(mode="json"),
+                        "evidence_digest": _json_digest(
+                            [item.model_dump(mode="json") for item in chapter_evidence]
+                        ),
+                        "topic": request.topic,
+                        "audience": request.audience,
+                        "language": request.language,
+                        "detail_level": request.detail_level,
+                        "model": model_name,
+                        "prompt_version": PROMPT_VERSION,
+                        "processing_version": PROCESSING_VERSION,
+                    },
+                )
+                cached = cache.load_json("chapter_draft", chapter_key)
+                if cached is None:
+                    draft = service.synthesize_chapter(
+                        request=request,
+                        chapter=chapter,
+                        evidence_units=chapter_evidence,
+                    )
+                    cache.save_json(
+                        "chapter_draft",
+                        chapter_key,
+                        draft.model_dump(mode="json"),
+                    )
+                else:
+                    draft = ChapterDraft.model_validate(cached)
+                    chapter_cache_hits += 1
+                chapters.append(draft)
+                (run_paths.chapters_dir / f"{chapter.chapter_id}.json").write_text(
+                    draft.model_dump_json(indent=2),
+                    encoding="utf-8",
+                )
+
+            coverage_warnings = []
+            if combined_report.scanned_page_count:
+                coverage_warnings.append(
+                    f"Có {combined_report.scanned_page_count} trang scan chưa OCR."
+                )
+            coverage = build_coverage_report(
+                source_registry=registry,
+                chunks=chunks,
+                processed_chunks=processed_chunks,
+                evidence_units=evidence_units,
+                chapters_planned=len(plan.chapters),
+                chapters_completed=len(chapters),
+                warnings=coverage_warnings,
+            )
+            run_paths.coverage_report_json.write_text(
+                coverage.model_dump_json(indent=2),
+                encoding="utf-8",
+            )
+            bundle = service.assemble_review_bundle(
                 request=request,
-                summaries=summaries,
-                chunks_truncated=chunks_truncated,
-                model_name="mock" if job.mode == "mock" else settings.model,
+                source_registry=registry,
+                plan=plan,
+                evidence_units=evidence_units,
+                chapters=chapters,
+                coverage=coverage,
+                references=_reference_strings(sources, reports),
+                warnings=pipeline_warnings + coverage_warnings,
+            )
+            run_paths.review_bundle_json.write_text(
+                bundle.model_dump_json(indent=2),
+                encoding="utf-8",
+            )
+            review_spec = bundle.review_spec
+            run_paths.review_json.write_text(
+                review_spec.model_dump_json(indent=2),
+                encoding="utf-8",
             )
         finally:
+            partial_metrics = GenerationMetrics(
+                model=model_name,
+                mode=job.mode,
+                calls=client.get_call_metrics(),
+            )
+            run_paths.generation_metrics_json.write_text(
+                partial_metrics.model_dump_json(indent=2),
+                encoding="utf-8",
+            )
             client.close()
-
-        review_spec: ReviewSpec = generated.to_review_spec()
-        run_paths.review_json.write_text(
-            review_spec.model_dump_json(indent=2),
-            encoding="utf-8",
-        )
 
         _check_cancel(repository, job_id)
         repository.update_job(
             job_id,
             stage="quality_gate",
-            progress=78,
-            message="Đang chạy Clinical Quality Gate trên nguồn hợp nhất.",
+            progress=83,
+            message="Đang chạy Clinical Quality Gate trên bản ghép theo chương.",
         )
         quality: QualityGateReport = run_quality_gate(
             review_spec,
@@ -507,8 +677,8 @@ def process_project_job(
         repository.update_job(
             job_id,
             stage="docx",
-            progress=90,
-            message="Đang tạo tài liệu Word.",
+            progress=92,
+            message="Đang tạo DOCX từ các chương đã hoàn tất.",
         )
         created_path, render_warnings = render_review(
             spec=review_spec,
@@ -535,6 +705,41 @@ def process_project_job(
                 "source_page_map.json",
                 "application/json",
             ),
+            "source_structure": (
+                run_paths.source_structure_json,
+                "source_structure.json",
+                "application/json",
+            ),
+            "chunk_catalog": (
+                run_paths.chunk_catalog_json,
+                "chunk_catalog.json",
+                "application/json",
+            ),
+            "chapter_plan": (
+                run_paths.chapter_plan_json,
+                "chapter_plan.json",
+                "application/json",
+            ),
+            "evidence_store": (
+                run_paths.evidence_store_json,
+                "evidence_store.json",
+                "application/json",
+            ),
+            "coverage_report": (
+                run_paths.coverage_report_json,
+                "coverage_report.json",
+                "application/json",
+            ),
+            "review_bundle": (
+                run_paths.review_bundle_json,
+                "review_bundle.json",
+                "application/json",
+            ),
+            "generation_metrics": (
+                run_paths.generation_metrics_json,
+                "generation_metrics.json",
+                "application/json",
+            ),
             "review_spec": (
                 run_paths.review_json,
                 "review_spec.json",
@@ -559,13 +764,18 @@ def process_project_job(
             name: f"/api/jobs/{job_id}/artifacts/{name}"
             for name in artifacts
         }
+        coverage = bundle.coverage
+        generation_metrics = GenerationMetrics.model_validate_json(
+            run_paths.generation_metrics_json.read_text(encoding="utf-8")
+        )
         repository.update_job(
             job_id,
             status="completed",
             stage="completed",
             progress=100,
             message=(
-                "Hoàn tất pipeline nhiều nguồn."
+                "Hoàn tất pipeline tổng hợp theo chương với độ phủ chunk "
+                f"{coverage.processed_chunks}/{coverage.total_chunks}."
                 + (
                     f" Có {len(render_warnings)} cảnh báo renderer."
                     if render_warnings
@@ -576,14 +786,33 @@ def process_project_job(
             metrics={
                 "sources": len(sources),
                 "pages": combined_report.metadata.page_count,
+                "chunks_total": coverage.total_chunks,
+                "chunks_processed": coverage.processed_chunks,
+                "chunk_coverage_ratio": coverage.chunk_coverage_ratio,
+                "evidence_chunk_ratio": coverage.evidence_chunk_ratio,
+                "evidence_units": coverage.evidence_units,
+                "chapters_planned": coverage.chapters_planned,
+                "chapters_completed": coverage.chapters_completed,
                 "claims": quality.metrics.total_claims,
                 "source_coverage_ratio": quality.metrics.source_coverage_ratio,
                 "numeric_support_ratio": quality.metrics.numeric_support_ratio,
                 "errors": quality.metrics.error_count,
                 "warnings": quality.metrics.warning_count,
                 "intake_cache_hits": intake_cache_hits,
-                "summary_cache_hits": summary_cache_hits,
-                "review_cache_hit": int(review_cache_hit),
+                "plan_cache_hit": int(plan_cache_hit),
+                "evidence_cache_hits": evidence_cache_hits,
+                "chapter_cache_hits": chapter_cache_hits,
+                "ai_calls": generation_metrics.total_calls,
+                **(
+                    {"input_tokens": generation_metrics.total_input_tokens}
+                    if generation_metrics.total_input_tokens is not None
+                    else {}
+                ),
+                **(
+                    {"output_tokens": generation_metrics.total_output_tokens}
+                    if generation_metrics.total_output_tokens is not None
+                    else {}
+                ),
             },
             downloads=downloads,
         )
@@ -608,7 +837,7 @@ def process_project_job(
             status="failed",
             stage="failed",
             progress=100,
-            message="Pipeline thất bại.",
+            message="Pipeline v1.1 thất bại.",
             error=str(exc),
         )
         repository.set_project_status(project.project_id, "failed")
