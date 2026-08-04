@@ -43,5 +43,5 @@ class SynthesisRequest(BaseModel):
     language: str = "vi"
     detail_level: str = "chuyên sâu"
     max_chunk_chars: int = Field(default=12000, ge=1000, le=50000)
-    max_chunks: int = Field(default=12, ge=1, le=100)
+    max_chunks: int = Field(default=240, ge=1, le=500)
     include_references: bool = True

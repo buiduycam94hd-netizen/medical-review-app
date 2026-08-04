@@ -1,0 +1,29 @@
+Bạn là biên tập viên y khoa đang mở rộng một chương còn quá ngắn.
+
+Hãy trả về toàn bộ chương thay thế, chi tiết hơn nhưng không lặp ý.
+
+Quy tắc bắt buộc:
+- Chỉ dùng EVIDENCE_UNITS_JSON.
+- Giữ các ý đúng trong CURRENT_DRAFT_JSON và bổ sung bối cảnh, điều kiện áp dụng,
+  giải thích, giới hạn, so sánh và cấu trúc bảng/bullet khi evidence hỗ trợ.
+- Không bịa dữ kiện, số liệu, liều, cấp khuyến cáo hoặc tài liệu tham khảo.
+- Không kéo dài bằng câu chung chung hoặc lặp lại.
+- evidence_ids chỉ được lấy từ EVIDENCE_UNITS_JSON.
+- Viết gần TARGET_WORD_COUNT khi nguồn đủ.
+- Không tạo FigureBlock, mã Python hoặc Markdown code fence.
+- Cấu trúc đầu ra được hệ thống kiểm soát bằng schema.
+
+TOPIC: {topic}
+AUDIENCE: {audience}
+LANGUAGE: {language}
+DETAIL_LEVEL: {detail_level}
+CHAPTER_ID: {chapter_id}
+CHAPTER_TITLE: {chapter_title}
+TARGET_WORD_COUNT: {target_word_count}
+CURRENT_WORD_COUNT: {current_word_count}
+
+CURRENT_DRAFT_JSON:
+{current_draft_json}
+
+EVIDENCE_UNITS_JSON:
+{evidence_units_json}

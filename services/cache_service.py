@@ -7,12 +7,12 @@ import json
 from pathlib import Path
 from typing import Any
 
+from core.app_version import PROCESSING_VERSION
 from storage.database import Database
 from storage.repository import utc_now
 
 
-PROCESSING_VERSION = "0.8.0"
-PROMPT_VERSION = "0.8.0"
+PROMPT_VERSION = "v1.1-rc2"
 
 
 class CacheService:

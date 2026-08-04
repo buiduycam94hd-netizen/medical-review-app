@@ -1,4 +1,4 @@
-"""FastAPI backend and PWA host for Medical Review App v1.0."""
+"""FastAPI backend and PWA host for Medical Review App v1.1."""
 
 from __future__ import annotations
 
@@ -57,9 +57,9 @@ app = FastAPI(
     title="Medical Review App API",
     version=APP_VERSION,
     description=(
-        "Stable local-first release with protected LAN mode, "
-        "privacy-safe logging, hardened uploads, persistent projects, "
-        "Human Review Studio, quality checks, and verified DOCX rendering."
+        "Release candidate with hierarchical chapter synthesis, full chunk "
+        "coverage reporting, persistent evidence artifacts, Human Review "
+        "Studio, quality checks, and verified DOCX rendering."
     ),
     lifespan=lifespan,
 )
@@ -147,6 +147,8 @@ def health() -> dict[str, object]:
         "access_token_required": RUNTIME_SETTINGS.require_access_token,
         "privacy_safe_logging": True,
         "hardened_uploads": True,
+        "hierarchical_chapter_synthesis": True,
+        "transparent_chunk_coverage": True,
     }
 
 

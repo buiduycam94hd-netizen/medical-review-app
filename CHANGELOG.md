@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.1.0-rc.2
+
+- Fixed Gemini `400 INVALID_ARGUMENT` compatibility failures found during RC1 live acceptance.
+- Normalized blank `GEMINI_MODEL` values to `gemini-2.5-flash`.
+- Reduced the default and per-operation output-token limits to conservative values.
+- Simplified provider JSON Schema while retaining strict local Pydantic validation.
+- Added a one-time schema-less JSON fallback when Gemini rejects structured schema.
+- Added privacy-safe error context identifying the model, operation, and token limit.
+- Added regression tests for schema compatibility and fallback behavior.
+- Added regression coverage for aggregate Gemini call/token metrics after persisted JSON round-trip.
+
+## 1.1.0-rc.1
+
+- Replaced first-N chunk truncation with transparent full-coverage chapter synthesis.
+- Added chapter planning, per-chunk evidence extraction, independent chapter drafting,
+  deterministic assembly, and ReviewBundle persistence.
+- Added per-stage cache checkpoints so retries reuse completed work.
+- Added Gemini request pacing, bounded retries, output-token configuration, and
+  privacy-safe generation metrics.
+- Added coverage artifacts and PWA metrics for chunks, evidence, chapters, and AI calls.
+- Kept SQLite schema version 3 and compatibility with v1.0 projects and ReviewSpec.
+
 ## 1.0.0
 
 - Promoted the accepted 1.0 release candidate to the first stable release.

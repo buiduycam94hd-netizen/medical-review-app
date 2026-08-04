@@ -245,6 +245,28 @@ claim nguy cơ cao chưa xác nhận, section chưa duyệt, ngôn ngữ tương
 khác biệt, khoảng liều đảo và khả năng mở lại DOCX. Điểm tương đồng nguồn không
 chứng minh tính đúng đắn lâm sàng; bản cuối vẫn phải được chuyên gia duyệt.
 
+## Medical Review App 1.1 RC — Hierarchical Chapter Synthesis
+
+Version `1.1.0-rc.2` processes every text chunk within the configured safety
+limit, extracts traceable EvidenceUnits, drafts chapters independently, and
+assembles the final ReviewSpec without a final whole-document rewrite. The app
+creates `coverage_report.json`, `review_bundle.json`, and privacy-safe
+`generation_metrics.json` beside the DOCX.
+
+The default safety limit is `MAX_TOTAL_CHUNKS=240`. When a project exceeds this
+limit, the pipeline fails explicitly instead of silently dropping source text.
+Retrying a project reuses cached chapter plans, evidence chunks, and chapter
+drafts. OCR remains outside v1.1.
+
+Release-candidate validation:
+
+```powershell
+python -m pytest -q
+python .\release_check_cli.py --strict
+```
+
+See `RELEASE_PLAN_1.1.0.md` and `ACCEPTANCE_CHECKLIST_1.1.0_RC1.md`.
+
 ## Medical Review App 1.0 Stable
 
 Version `1.0.0` is the first stable local-first release. It preserves the core clinical

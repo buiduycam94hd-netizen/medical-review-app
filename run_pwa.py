@@ -9,6 +9,8 @@ from pathlib import Path
 
 import uvicorn
 
+from core.app_version import APP_VERSION, RELEASE_CHANNEL
+
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 RUNTIME_DIR = PROJECT_ROOT / ".runtime"
@@ -62,7 +64,7 @@ def main() -> int:
     PID_FILE.write_text(str(os.getpid()), encoding="utf-8")
     atexit.register(_remove_pid_file)
 
-    print("Medical Review App 1.0 stable")
+    print(f"Medical Review App {APP_VERSION} {RELEASE_CHANNEL}")
     print(f"Listening on http://{host}:{args.port}")
     if non_loopback:
         print("Protected LAN mode is enabled. Do not expose this port to the Internet.")
