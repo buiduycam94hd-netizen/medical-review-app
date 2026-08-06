@@ -61,3 +61,11 @@ chapters/chapter_*.json
 - Không có API key, prompt hoặc nội dung nguồn trong log.
 - DOCX mở được bằng Word và LibreOffice.
 - Project v1.0 cũ vẫn mở, chỉnh sửa và xuất Word được.
+
+## RC3 hotfix gate
+
+Before promotion to `v1.1.0` stable, RC3 must pass the Vietnamese Language
+Integrity acceptance checklist. DOCX export is not accepted when
+`language_integrity_report.json` is missing or has a status other than `PASSED`.
+The regression corpus includes the mixed-diacritic RC2 output and the untranslated
+English sentence found during real-world acceptance.

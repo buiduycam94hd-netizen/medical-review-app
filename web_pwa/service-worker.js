@@ -1,4 +1,4 @@
-const CACHE_NAME = "medical-review-shell-v1.1.0-rc.2";
+const CACHE_NAME = "medical-review-shell-v1.1.0-rc.3";
 const APP_SHELL = [
   "/",
   "/styles.css",

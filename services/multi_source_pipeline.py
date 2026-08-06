@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from core.ai_settings import AISettings
+from core.language_policy import LANGUAGE_POLICY_VERSION
 from renderer.docx_renderer import render_review
 from schemas.chapter_synthesis_schema import (
     ChapterDraft,
@@ -16,6 +17,7 @@ from schemas.chapter_synthesis_schema import (
     GenerationMetrics,
     SourceRegistryItem,
 )
+from schemas.language_integrity_schema import LanguageRepairAuditLog
 from schemas.project_schema import ProjectRecord, SourceRecord
 from schemas.quality_gate_schema import QualityGateReport
 from schemas.source_document_schema import (
@@ -28,6 +30,7 @@ from services.cache_service import CacheService, PROCESSING_VERSION, PROMPT_VERS
 from services.clinical_quality_gate import run_quality_gate
 from services.document_chunker import chunk_pdf_report
 from services.gemini_client import GeminiStructuredClient, MockStructuredClient
+from services.language_repair_service import LanguageRepairService
 from services.hierarchical_synthesis_service import (
     HierarchicalSynthesisService,
     build_coverage_report,
@@ -58,6 +61,8 @@ class ProjectRunPaths:
     coverage_report_json: Path
     review_bundle_json: Path
     generation_metrics_json: Path
+    language_integrity_json: Path
+    language_repair_audit_json: Path
     review_json: Path
     quality_json: Path
     output_docx: Path
@@ -80,6 +85,8 @@ def create_run_paths(project: ProjectRecord, job_id: str) -> ProjectRunPaths:
         coverage_report_json=root / "coverage_report.json",
         review_bundle_json=root / "review_bundle.json",
         generation_metrics_json=root / "generation_metrics.json",
+        language_integrity_json=root / "language_integrity_report.json",
+        language_repair_audit_json=root / "language_repair_audit.json",
         review_json=root / "review_spec.json",
         quality_json=root / "quality_gate_report.json",
         output_docx=root / "medical_review.docx",
@@ -446,12 +453,19 @@ def process_project_job(
         chapters: list[ChapterDraft] = []
         processed_chunks: list[SourceChunk] = []
         pipeline_warnings: list[str] = []
+        language_audits = []
+        language_stage_reports = []
 
         try:
             service = HierarchicalSynthesisService(
                 client=client,
                 prompt_dir=PROMPT_DIR,
                 temperature=settings.temperature,
+            )
+            language_service = LanguageRepairService(
+                client=client,
+                prompt_dir=PROMPT_DIR,
+                model_name=model_name,
             )
             source_catalog = build_source_catalog(
                 registry=registry,
@@ -468,6 +482,7 @@ def process_project_job(
                     "model": model_name,
                     "prompt_version": PROMPT_VERSION,
                     "processing_version": PROCESSING_VERSION,
+                    "language_policy_version": LANGUAGE_POLICY_VERSION,
                     "catalog_digest": _json_digest(source_catalog),
                 },
             )
@@ -477,14 +492,22 @@ def process_project_job(
                     request=request,
                     source_catalog=source_catalog,
                 )
-                cache.save_json(
-                    "chapter_plan",
-                    plan_key,
-                    plan.model_dump(mode="json"),
-                )
             else:
                 plan = ChapterPlan.model_validate(cached_plan)
                 plan_cache_hit = True
+            plan, plan_language_report, plan_audits = (
+                language_service.validate_and_repair_plan(
+                    plan,
+                    language=request.language,
+                )
+            )
+            language_stage_reports.append(plan_language_report)
+            language_audits.extend(plan_audits)
+            cache.save_json(
+                "chapter_plan",
+                plan_key,
+                plan.model_dump(mode="json"),
+            )
             run_paths.chapter_plan_json.write_text(
                 plan.model_dump_json(indent=2),
                 encoding="utf-8",
@@ -516,6 +539,7 @@ def process_project_job(
                         "model": model_name,
                         "prompt_version": PROMPT_VERSION,
                         "processing_version": PROCESSING_VERSION,
+                        "language_policy_version": LANGUAGE_POLICY_VERSION,
                     },
                 )
                 cached = cache.load_json("chapter_evidence", evidence_key)
@@ -583,6 +607,7 @@ def process_project_job(
                         "model": model_name,
                         "prompt_version": PROMPT_VERSION,
                         "processing_version": PROCESSING_VERSION,
+                        "language_policy_version": LANGUAGE_POLICY_VERSION,
                     },
                 )
                 cached = cache.load_json("chapter_draft", chapter_key)
@@ -592,14 +617,22 @@ def process_project_job(
                         chapter=chapter,
                         evidence_units=chapter_evidence,
                     )
-                    cache.save_json(
-                        "chapter_draft",
-                        chapter_key,
-                        draft.model_dump(mode="json"),
-                    )
                 else:
                     draft = ChapterDraft.model_validate(cached)
                     chapter_cache_hits += 1
+                draft, chapter_language_report, chapter_audits = (
+                    language_service.validate_and_repair_chapter(
+                        draft,
+                        language=request.language,
+                    )
+                )
+                language_stage_reports.append(chapter_language_report)
+                language_audits.extend(chapter_audits)
+                cache.save_json(
+                    "chapter_draft",
+                    chapter_key,
+                    draft.model_dump(mode="json"),
+                )
                 chapters.append(draft)
                 (run_paths.chapters_dir / f"{chapter.chapter_id}.json").write_text(
                     draft.model_dump_json(indent=2),
@@ -634,11 +667,41 @@ def process_project_job(
                 references=_reference_strings(sources, reports),
                 warnings=pipeline_warnings + coverage_warnings,
             )
+            review_spec, language_report, final_audits = (
+                language_service.validate_and_repair_review_spec(
+                    bundle.review_spec,
+                    language=request.language,
+                )
+            )
+            language_audits.extend(final_audits)
+            language_report = language_report.model_copy(
+                update={
+                    "repaired_fields": sum(
+                        item.status == "PASSED" for item in language_audits
+                    )
+                }
+            )
+            bundle = bundle.model_copy(
+                update={
+                    "review_spec": review_spec,
+                    "language_integrity": language_report,
+                }
+            )
+            run_paths.language_integrity_json.write_text(
+                language_report.model_dump_json(indent=2),
+                encoding="utf-8",
+            )
+            run_paths.language_repair_audit_json.write_text(
+                LanguageRepairAuditLog(
+                    policy_version=LANGUAGE_POLICY_VERSION,
+                    repairs=language_audits,
+                ).model_dump_json(indent=2),
+                encoding="utf-8",
+            )
             run_paths.review_bundle_json.write_text(
                 bundle.model_dump_json(indent=2),
                 encoding="utf-8",
             )
-            review_spec = bundle.review_spec
             run_paths.review_json.write_text(
                 review_spec.model_dump_json(indent=2),
                 encoding="utf-8",
@@ -684,6 +747,8 @@ def process_project_job(
             spec=review_spec,
             output_path=run_paths.output_docx,
             asset_base_dir=project.workspace_path,
+            language_report=language_report,
+            strict_language=True,
         )
 
         version = project.active_review_version + 1
@@ -740,6 +805,16 @@ def process_project_job(
                 "generation_metrics.json",
                 "application/json",
             ),
+            "language_integrity": (
+                run_paths.language_integrity_json,
+                "language_integrity_report.json",
+                "application/json",
+            ),
+            "language_repair_audit": (
+                run_paths.language_repair_audit_json,
+                "language_repair_audit.json",
+                "application/json",
+            ),
             "review_spec": (
                 run_paths.review_json,
                 "review_spec.json",
@@ -775,7 +850,8 @@ def process_project_job(
             progress=100,
             message=(
                 "Hoàn tất pipeline tổng hợp theo chương với độ phủ chunk "
-                f"{coverage.processed_chunks}/{coverage.total_chunks}."
+                f"{coverage.processed_chunks}/{coverage.total_chunks}; "
+                "Language Integrity Gate đạt."
                 + (
                     f" Có {len(render_warnings)} cảnh báo renderer."
                     if render_warnings
@@ -802,6 +878,12 @@ def process_project_job(
                 "plan_cache_hit": int(plan_cache_hit),
                 "evidence_cache_hits": evidence_cache_hits,
                 "chapter_cache_hits": chapter_cache_hits,
+                "language_fields_checked": language_report.checked_fields,
+                "language_fields_repaired": language_report.repaired_fields,
+                "language_fields_failed": language_report.failed_fields,
+                "language_integrity_passed": int(
+                    language_report.status == "PASSED"
+                ),
                 "ai_calls": generation_metrics.total_calls,
                 **(
                     {"input_tokens": generation_metrics.total_input_tokens}
@@ -837,7 +919,7 @@ def process_project_job(
             status="failed",
             stage="failed",
             progress=100,
-            message="Pipeline v1.1 thất bại.",
+            message="Pipeline v1.1 RC3 thất bại.",
             error=str(exc),
         )
         repository.set_project_status(project.project_id, "failed")

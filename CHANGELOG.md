@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.1.0-rc.3
+
+- Added a versioned Vietnamese Language Integrity Gate (`vi-1`).
+- Enforced Vietnamese Unicode with full diacritics in chapter plans, headings,
+  chapter drafts, tables, callouts, and final ReviewSpec output.
+- Added sliding-window detection for chapters that switch from accented to
+  unaccented Vietnamese mid-document.
+- Added constrained field-level language repair with a maximum of two attempts.
+- Added medical invariant fingerprints so language repair cannot change numbers,
+  units, trial names, acronyms, citations, DOI, PMID, or EvidenceUnit IDs.
+- Added invalid Unicode, duplicated-word, joined-word, and long untranslated
+  English detection.
+- Added strict DOCX export blocking unless language integrity status is PASSED.
+- Added `language_integrity_report.json`, `language_repair_audit.json`, PWA
+  language metrics, and an offline `language_integrity_cli.py` audit tool.
+- Bumped processing, prompt, and PWA cache versions so RC2 AI artifacts are not
+  silently reused under the new policy.
+
 ## 1.1.0-rc.2
 
 - Fixed Gemini `400 INVALID_ARGUMENT` compatibility failures found during RC1 live acceptance.
@@ -9,7 +27,6 @@
 - Added a one-time schema-less JSON fallback when Gemini rejects structured schema.
 - Added privacy-safe error context identifying the model, operation, and token limit.
 - Added regression tests for schema compatibility and fallback behavior.
-- Added regression coverage for aggregate Gemini call/token metrics after persisted JSON round-trip.
 
 ## 1.1.0-rc.1
 

@@ -24,6 +24,7 @@ from renderer.word_styles import (
     setup_page,
     setup_styles,
 )
+from schemas.language_integrity_schema import LanguageIntegrityReport
 from schemas.review_schema import (
     BulletBlock,
     FigureBlock,
@@ -283,11 +284,25 @@ def load_review_spec(json_path: Path) -> ReviewSpec:
     return ReviewSpec.model_validate_json(json_path.read_text(encoding="utf-8-sig"))
 
 
+class LanguageIntegrityExportError(RuntimeError):
+    """Raised when strict DOCX export receives a failed language report."""
+
+
 def render_review(
     spec: ReviewSpec,
     output_path: Path,
     asset_base_dir: Path | None = None,
+    *,
+    language_report: LanguageIntegrityReport | None = None,
+    strict_language: bool = False,
 ) -> tuple[Path, list[str]]:
+    if strict_language and (language_report is None or language_report.status != "PASSED"):
+        failed = language_report.failed_fields if language_report else "unknown"
+        raise LanguageIntegrityExportError(
+            "LANGUAGE_INTEGRITY_FAILED: DOCX export was blocked "
+            f"because {failed} generated fields did not pass."
+        )
+
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     asset_base_dir = Path(asset_base_dir or Path.cwd())

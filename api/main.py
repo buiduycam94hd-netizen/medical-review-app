@@ -20,6 +20,7 @@ from api.routes.session import router as session_router
 from api.routes.studio import router as studio_router
 from core.ai_settings import AISettings
 from core.app_version import APP_VERSION, RELEASE_CHANNEL
+from core.language_policy import LANGUAGE_POLICY_VERSION
 from core.runtime_settings import RuntimeSettings
 from services.safe_logging import configure_safe_logging, safe_log_event
 from storage.database import SCHEMA_VERSION
@@ -58,8 +59,9 @@ app = FastAPI(
     version=APP_VERSION,
     description=(
         "Release candidate with hierarchical chapter synthesis, full chunk "
-        "coverage reporting, persistent evidence artifacts, Human Review "
-        "Studio, quality checks, and verified DOCX rendering."
+        "coverage reporting, Vietnamese Language Integrity Gate, persistent "
+        "evidence artifacts, Human Review Studio, quality checks, and strict "
+        "verified DOCX rendering."
     ),
     lifespan=lifespan,
 )
@@ -149,6 +151,9 @@ def health() -> dict[str, object]:
         "hardened_uploads": True,
         "hierarchical_chapter_synthesis": True,
         "transparent_chunk_coverage": True,
+        "vietnamese_language_integrity_gate": True,
+        "strict_language_export": True,
+        "language_policy_version": LANGUAGE_POLICY_VERSION,
     }
 
 

@@ -145,7 +145,8 @@ async function checkHealth() {
         ? "Token đã được lưu cho tab hiện tại."
         : "Cần nhập token trước khi mở project hoặc chạy API.";
     }
-    releaseStatus.textContent = `${data.release_channel} • schema ${data.schema_version}`;
+    releaseStatus.textContent =
+      `${data.release_channel} • schema ${data.schema_version} • language ${data.language_policy_version}`;
   } catch (error) {
     healthLabel.textContent = `Backend lỗi: ${error.message}`;
   }
@@ -409,6 +410,15 @@ function renderMetrics(data) {
     ["Chunk", `${metrics.chunks_processed ?? "—"}/${metrics.chunks_total ?? "—"}`],
     ["Evidence", metrics.evidence_units ?? "—"],
     ["Chương", `${metrics.chapters_completed ?? "—"}/${metrics.chapters_planned ?? "—"}`],
+    [
+      "Ngôn ngữ",
+      metrics.language_integrity_passed === 1
+        ? "Đạt"
+        : metrics.language_integrity_passed === 0
+          ? "Không đạt"
+          : "—",
+    ],
+    ["Trường đã sửa", metrics.language_fields_repaired ?? "—"],
     ["Claims", metrics.claims ?? "—"],
     [
       "Truy vết Quality Gate",

@@ -20,6 +20,9 @@ def test_health_and_pwa_shell():
     assert health.json()["hardened_uploads"] is True
     assert health.json()["hierarchical_chapter_synthesis"] is True
     assert health.json()["transparent_chunk_coverage"] is True
+    assert health.json()["vietnamese_language_integrity_gate"] is True
+    assert health.json()["strict_language_export"] is True
+    assert health.json()["language_policy_version"] == "vi-1"
     assert root.status_code == 200
     assert "Medical Review App" in root.text
 
