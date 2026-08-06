@@ -21,3 +21,16 @@
   insufficient.
 - Scanned pages without a text layer remain outside coverage until OCR is added.
 - Rate limits depend on the user's Gemini project and model configuration.
+
+## Vietnamese Language Integrity Gate v1.1 RC3
+
+- Language detection is deterministic and conservative but remains heuristic;
+  unusual terminology may require expert review.
+- The production app never adds accents from a local dictionary. It asks the
+  configured AI model to repair only failing fields and verifies protected
+  clinical invariants afterward.
+- A field that cannot be repaired safely after two attempts blocks DOCX export.
+- Short English trial names, device names, drug names, and accepted acronyms are
+  allowed; long untranslated explanatory passages are blocked.
+- Passing the language gate proves formatting and language integrity only, not
+  clinical accuracy.

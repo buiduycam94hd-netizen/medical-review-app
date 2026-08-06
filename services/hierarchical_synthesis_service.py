@@ -8,6 +8,7 @@ import re
 from collections import Counter
 from pathlib import Path
 
+from core.language_policy import append_language_policy
 from schemas.chapter_synthesis_schema import (
     ChapterDraft,
     ChapterPlan,
@@ -108,6 +109,7 @@ class HierarchicalSynthesisService:
                 indent=2,
             ),
         )
+        prompt = append_language_policy(prompt, request.language)
         raw = self.client.generate_structured(
             prompt,
             ChapterPlan,
@@ -196,6 +198,7 @@ class HierarchicalSynthesisService:
             ),
             chunk_text=chunk.text,
         )
+        prompt = append_language_policy(prompt, request.language)
         result = self.client.generate_structured(
             prompt,
             ChunkEvidence,
@@ -305,6 +308,7 @@ class HierarchicalSynthesisService:
                 indent=2,
             ),
         )
+        prompt = append_language_policy(prompt, request.language)
         raw = self.client.generate_structured(
             prompt,
             ChapterDraft,
@@ -348,6 +352,10 @@ class HierarchicalSynthesisService:
                 ),
             )
             try:
+                expansion_prompt = append_language_policy(
+                    expansion_prompt,
+                    request.language,
+                )
                 expanded_raw = self.client.generate_structured(
                     expansion_prompt,
                     ChapterDraft,

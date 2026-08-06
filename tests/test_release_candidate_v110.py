@@ -7,10 +7,10 @@ from services.cache_service import PROMPT_VERSION
 
 
 def test_v110_rc_metadata():
-    assert APP_VERSION == "1.1.0-rc.2"
+    assert APP_VERSION == "1.1.0-rc.3"
     assert RELEASE_CHANNEL == "release-candidate"
-    assert PROCESSING_VERSION == "v1.1-rc2"
-    assert PROMPT_VERSION == "v1.1-rc2"
+    assert PROCESSING_VERSION == "v1.1-rc3"
+    assert PROMPT_VERSION == "v1.1-rc3"
 
 
 def test_v110_pwa_cache_name():
@@ -18,7 +18,7 @@ def test_v110_pwa_cache_name():
         encoding="utf-8"
     )
     assert (
-        'const CACHE_NAME = "medical-review-shell-v1.1.0-rc.2";'
+        'const CACHE_NAME = "medical-review-shell-v1.1.0-rc.3";'
         in service_worker
     )
 
@@ -38,3 +38,13 @@ def test_old_v10_chunk_limit_does_not_truncate_v11(monkeypatch):
     monkeypatch.delenv("MAX_TOTAL_CHUNKS", raising=False)
     monkeypatch.setenv("MAX_SYNTHESIS_CHUNKS", "12")
     assert AISettings.from_environment().max_chunks == 240
+
+
+def test_rc3_language_release_files_exist():
+    for name in (
+        "RELEASE_NOTES_1.1.0_RC3.md",
+        "ACCEPTANCE_CHECKLIST_1.1.0_RC3.md",
+        "language_integrity_cli.py",
+        "prompts/language_repair.txt",
+    ):
+        assert Path(name).is_file(), name

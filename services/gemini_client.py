@@ -19,6 +19,7 @@ from schemas.chapter_synthesis_schema import (
     ChunkEvidence,
     EvidenceCandidate,
 )
+from schemas.language_integrity_schema import LanguageRepairResponse
 from schemas.review_schema import (
     BulletBlock,
     InfoBoxBlock,
@@ -182,6 +183,7 @@ def _operation_output_tokens(
         ChapterPlan: 4096,
         ChunkEvidence: 8192,
         ChapterDraft: 8192,
+        LanguageRepairResponse: 8192,
     }
     return max(1024, min(configured_limit, operation_caps.get(model_type, 8192)))
 
@@ -543,6 +545,63 @@ class MockStructuredClient:
                 ],
                 evidence_ids=list(dict.fromkeys(evidence_ids)),
                 warnings=["MOCK MODE: chương không phải tổng hợp y khoa thật."],
+            )
+        elif model_type is LanguageRepairResponse:
+            original = prompt.split("ORIGINAL_TEXT:\n", 1)[-1].strip()
+            replacements = {
+                "Tong quan": "Tổng quan",
+                "tong quan": "tổng quan",
+                " va ": " và ",
+                "dinh nghia": "định nghĩa",
+                "Dinh nghia": "Định nghĩa",
+                "dieu tri": "điều trị",
+                "Dieu tri": "Điều trị",
+                "nghien cuu": "nghiên cứu",
+                "Nghien cuu": "Nghiên cứu",
+                "ho tro": "hỗ trợ",
+                "Ho tro": "Hỗ trợ",
+                "tuan hoan": "tuần hoàn",
+                "Tuan hoan": "Tuần hoàn",
+                "lam sang": "lâm sàng",
+                "Lam sang": "Lâm sàng",
+                "chan doan": "chẩn đoán",
+                "Chan doan": "Chẩn đoán",
+                "khuyen nghi": "khuyến nghị",
+                "Khuyen nghi": "Khuyến nghị",
+                "ket luan": "kết luận",
+                "Ket luan": "Kết luận",
+                "benh nhan": "bệnh nhân",
+                "Benh nhan": "Bệnh nhân",
+                "nguyen nhan": "nguyên nhân",
+                "Nguyen nhan": "Nguyên nhân",
+                "thiet bi": "thiết bị",
+                "Thiet bi": "Thiết bị",
+                "huyet dong": "huyết động",
+                "Huyet dong": "Huyết động",
+                "soc tim": "sốc tim",
+                "Soc tim": "Sốc tim",
+                "bang chung": "bằng chứng",
+                "Bang chung": "Bằng chứng",
+                "thuc hanh": "thực hành",
+                "Thuc hanh": "Thực hành",
+                "phuong phap": "phương pháp",
+                "Phuong phap": "Phương pháp",
+                "quan ly": "quản lý",
+                "Quan ly": "Quản lý",
+            }
+            repaired = original
+            for source, target in replacements.items():
+                repaired = repaired.replace(source, target)
+            repaired = repaired.replace("thuốc vận vận mạch", "thuốc vận mạch")
+            repaired = repaired.replace("mức độho trợ", "mức độ hỗ trợ")
+            repaired = repaired.replace("việcai cai", "việc cai")
+            repaired = repaired.replace("\ufffe", "-").replace("\uffff", "-")
+            payload = LanguageRepairResponse(
+                repaired_text=repaired,
+                changed_language_only=True,
+                preserved_numbers=True,
+                preserved_citations=True,
+                preserved_medical_entities=True,
             )
         elif model_type is ChunkSummary:
             chunk_id = self._extract(prompt, "CHUNK_ID") or "chunk_0001"

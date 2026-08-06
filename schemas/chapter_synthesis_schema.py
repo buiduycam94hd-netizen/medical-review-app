@@ -7,6 +7,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from schemas.language_integrity_schema import LanguageIntegrityReport
 from schemas.review_schema import ReviewSpec
 from schemas.synthesis_result_schema import GeneratedBlockSpec, GeneratedSection
 
@@ -243,4 +244,5 @@ class ReviewBundle(BaseModel):
     chapters: list[ChapterDraft] = Field(min_length=1)
     coverage: CoverageReport
     review_spec: ReviewSpec
+    language_integrity: LanguageIntegrityReport | None = None
     warnings: list[str] = Field(default_factory=list)

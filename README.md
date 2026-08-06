@@ -247,11 +247,19 @@ chứng minh tính đúng đắn lâm sàng; bản cuối vẫn phải được 
 
 ## Medical Review App 1.1 RC — Hierarchical Chapter Synthesis
 
-Version `1.1.0-rc.2` processes every text chunk within the configured safety
+Version `1.1.0-rc.3` processes every text chunk within the configured safety
 limit, extracts traceable EvidenceUnits, drafts chapters independently, and
 assembles the final ReviewSpec without a final whole-document rewrite. The app
-creates `coverage_report.json`, `review_bundle.json`, and privacy-safe
-`generation_metrics.json` beside the DOCX.
+creates `coverage_report.json`, `review_bundle.json`, privacy-safe
+`generation_metrics.json`, `language_integrity_report.json`, and
+`language_repair_audit.json` beside the DOCX.
+
+RC3 validates Vietnamese at the chapter-plan, chapter-draft, and final ReviewSpec
+stages. Failing fields are repaired independently with protected medical-value
+fingerprints. DOCX export is blocked unless the final language report is PASSED.
+The repair process does not use a local accent dictionary in production and must
+not change numbers, units, trial names, acronyms, citations, DOI, PMID, or
+EvidenceUnit IDs.
 
 The default safety limit is `MAX_TOTAL_CHUNKS=240`. When a project exceeds this
 limit, the pipeline fails explicitly instead of silently dropping source text.
@@ -263,9 +271,10 @@ Release-candidate validation:
 ```powershell
 python -m pytest -q
 python .\release_check_cli.py --strict
+python .\language_integrity_cli.py .\path\to\medical_review.docx
 ```
 
-See `RELEASE_PLAN_1.1.0.md` and `ACCEPTANCE_CHECKLIST_1.1.0_RC1.md`.
+See `RELEASE_PLAN_1.1.0.md` and `ACCEPTANCE_CHECKLIST_1.1.0_RC3.md`.
 
 ## Medical Review App 1.0 Stable
 

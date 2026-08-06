@@ -1,9 +1,8 @@
-"""Gemini request compatibility regression tests for v1.1 RC2."""
+"""Gemini request compatibility regression tests for v1.1 RC3."""
 
 from __future__ import annotations
 
 import json
-
 import sys
 from types import ModuleType, SimpleNamespace
 

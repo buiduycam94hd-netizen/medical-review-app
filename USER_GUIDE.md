@@ -25,7 +25,26 @@ Sau khi hoàn tất, nên tải và kiểm tra ít nhất:
 - `chapter_plan.json`: kiểm tra dàn ý có phù hợp chủ đề.
 - `review_bundle.json`: lưu nội dung, evidence và provenance trung gian.
 - `generation_metrics.json`: chỉ chứa metadata gọi AI, không chứa prompt.
-- `medical_review.docx`: bản Word để bác sĩ nghiệm thu.
+- `language_integrity_report.json`: xác nhận toàn bộ trường hiển thị đã đạt
+  chính sách tiếng Việt `vi-1`.
+- `language_repair_audit.json`: fingerprint và trạng thái sửa, không chứa prompt
+  hoặc toàn bộ nội dung nguồn.
+- `medical_review.docx`: chỉ được tạo khi Language Integrity Gate đạt.
 
 Khi app báo vượt `MAX_TOTAL_CHUNKS`, không nên tăng giới hạn một cách máy móc.
 Hãy cân nhắc RPM, chi phí và độ liên quan của bộ nguồn trước khi chỉnh `.env`.
+
+## Kiểm tra tiếng Việt trong RC3
+
+RC3 tự kiểm tra tiêu đề, heading, đoạn văn, bullet, info box và bảng. Khi phát
+hiện tiếng Việt không dấu, câu tiếng Anh dài hoặc ký tự Unicode lỗi, app sửa riêng
+trường đó tối đa hai lần. Mọi số liệu, đơn vị, tên nghiên cứu, citation và
+EvidenceUnit ID phải giữ nguyên; nếu không, kết quả sửa bị từ chối.
+
+Có thể kiểm tra lại một DOCX bằng lệnh:
+
+```powershell
+python .\language_integrity_cli.py .\medical_review.docx --json-out .\language_report.json
+```
+
+Exit code `0` nghĩa là đạt; exit code `2` nghĩa là còn trường cần sửa.

@@ -12,7 +12,7 @@ from storage.database import Database
 from storage.repository import utc_now
 
 
-PROMPT_VERSION = "v1.1-rc2"
+PROMPT_VERSION = "v1.1-rc3"
 
 
 class CacheService:
