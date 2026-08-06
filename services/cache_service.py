@@ -12,9 +12,7 @@ from storage.database import Database
 from storage.repository import utc_now
 
 
-PROMPT_VERSION = "v1.1-rc3"
-
-
+PROMPT_VERSION = "v1.1"
 class CacheService:
     """Store validated JSON payloads under deterministic keys."""
 

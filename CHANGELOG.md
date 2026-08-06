@@ -1,5 +1,28 @@
 # Changelog
 
+## [1.1.0] - 2026-08-06
+
+### Added
+
+- Hierarchical chapter synthesis with chapter planning, EvidenceUnit
+  extraction, chapter checkpoints, deterministic assembly, and coverage
+  reporting.
+- Vietnamese Language Integrity Gate with constrained repair and medical
+  invariant verification.
+
+### Changed
+
+- Promoted v1.1 processing and prompt versions to stable.
+- Promoted PWA shell cache to `medical-review-shell-v1.1.0`.
+
+### Fixed
+
+- Gemini structured-output compatibility failures.
+- Aggregate Gemini metrics after persisted JSON round-trip.
+- Mixed Vietnamese text with and without diacritics.
+- Invalid Unicode and long untranslated English narrative before DOCX
+  export.
+
 ## 1.1.0-rc.3
 
 - Added a versioned Vietnamese Language Integrity Gate (`vi-1`).

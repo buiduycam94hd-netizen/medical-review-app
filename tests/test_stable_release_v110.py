@@ -6,11 +6,11 @@ from core.app_version import APP_VERSION, PROCESSING_VERSION, RELEASE_CHANNEL
 from services.cache_service import PROMPT_VERSION
 
 
-def test_v110_rc_metadata():
-    assert APP_VERSION == "1.1.0-rc.3"
-    assert RELEASE_CHANNEL == "release-candidate"
-    assert PROCESSING_VERSION == "v1.1-rc3"
-    assert PROMPT_VERSION == "v1.1-rc3"
+def test_v110_stable_metadata():
+    assert APP_VERSION == "1.1.0"
+    assert RELEASE_CHANNEL == "stable"
+    assert PROCESSING_VERSION == "v1.1"
+    assert PROMPT_VERSION == "v1.1"
 
 
 def test_v110_pwa_cache_name():
@@ -18,7 +18,7 @@ def test_v110_pwa_cache_name():
         encoding="utf-8"
     )
     assert (
-        'const CACHE_NAME = "medical-review-shell-v1.1.0-rc.3";'
+        'const CACHE_NAME = "medical-review-shell-v1.1.0";'
         in service_worker
     )
 
